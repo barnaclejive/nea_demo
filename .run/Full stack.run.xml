@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Full stack" type="CompoundRunConfigurationType">
+    <toRun name="api-service" type="SpringBootApplicationConfigurationType" />
+    <toRun name="web-ui" type="SpringBootApplicationConfigurationType" />
+    <method v="2" />
+  </configuration>
+</component>

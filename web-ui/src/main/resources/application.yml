@@ -1,0 +1,39 @@
+# web-ui configuration.
+# Every value in ${NAME:default} form can be overridden with an environment variable.
+# The defaults are for local development only.
+
+server:
+  port: ${WEB_PORT:9300}
+  servlet:
+    session:
+      cookie:
+        # Browsers share cookies across ports on localhost. A unique name stops this
+        # site's session clashing with other local apps that use JSESSIONID.
+        name: NEA_DEMO_SESSION
+
+spring:
+  application:
+    name: web-ui
+
+app:
+  api:
+    base-url: ${API_BASE_URL:http://localhost:9301}
+    # Must match app.security.api-clients.web-ui in api-service.
+    api-key: ${WEB_UI_API_KEY:dev-web-ui-api-key}
+    connect-timeout: 2s
+    read-timeout: 5s
+
+  security:
+    # Website logins are deliberately hard-coded for this exercise. In production
+    # this would be replaced by an identity provider (OIDC / SSO).
+    # Roles: ADMIN, OPERATOR, VIEWER.
+    users:
+      - username: admin
+        password: ${ADMIN_PASSWORD:admin123}
+        roles: [ADMIN]
+      - username: operator
+        password: ${OPERATOR_PASSWORD:operator123}
+        roles: [OPERATOR]
+      - username: viewer
+        password: ${VIEWER_PASSWORD:viewer123}
+        roles: [VIEWER]

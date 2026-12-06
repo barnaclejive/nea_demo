@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<!-- Shared <head>. Usage: <head th:replace="~{fragments/layout :: head('Page title')}"> -->
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · Wind Fleet Monitor'">Wind Fleet Monitor</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+
+<body>
+
+<!-- Top navigation. Usage: <nav th:replace="~{fragments/layout :: navbar}"></nav> -->
+<nav th:fragment="navbar" class="navbar navbar-expand-md navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand fw-semibold" th:href="@{/}">Wind Fleet Monitor</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/}">Home</a>
+                </li>
+                <!-- Feature links go here. Restrict one to a role like this:
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" th:href="@{/admin}">Admin</a>
+                </li>
+                -->
+            </ul>
+            <div class="d-flex align-items-center gap-3" sec:authorize="isAuthenticated()">
+                <span class="navbar-text">
+                    <span sec:authentication="name">username</span>
+                    <span class="badge text-bg-secondary ms-1"
+                          th:each="authority : ${#authentication.authorities}"
+                          th:if="${#strings.startsWith(authority.authority, 'ROLE_')}"
+                          th:text="${#strings.replace(authority.authority, 'ROLE_', '')}">ROLE</span>
+                </span>
+                <form th:action="@{/logout}" method="post" class="m-0">
+                    <button type="submit" class="btn btn-outline-light btn-sm">Sign out</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Footer and scripts. Usage: <footer th:replace="~{fragments/layout :: footer}"></footer> -->
+<footer th:fragment="footer" class="mt-auto py-3 border-top text-body-secondary small">
+    <div class="container">Wind Fleet Monitor</div>
+    <script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+</footer>
+
+</body>
+</html>

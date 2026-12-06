@@ -1,0 +1,29 @@
+# Local MySQL for api-service.
+#   start:  docker compose up -d
+#   stop:   docker compose down        (add -v to also delete the data)
+#
+# MySQL listens on 3306 inside the container and is published on host port 9302,
+# so it cannot collide with a MySQL already running on the machine.
+name: nea-demo
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: nea-demo-mysql
+    ports:
+      - "${DB_PORT:-9302}:3306"
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-nea_demo}
+      MYSQL_USER: ${DB_USER:-nea_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-nea_dev_password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-nea_dev_root_password}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mysql-data:

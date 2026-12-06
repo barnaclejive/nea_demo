@@ -1,0 +1,30 @@
+# api-service configuration.
+# Every value in ${NAME:default} form can be overridden with an environment variable.
+# The defaults are for local development only.
+
+server:
+  port: ${API_PORT:9301}
+
+spring:
+  application:
+    name: api-service
+  datasource:
+    # Matches docker-compose.yml: MySQL is published on host port 9302.
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:9302}/${DB_NAME:nea_demo}
+    username: ${DB_USER:nea_app}
+    password: ${DB_PASSWORD:nea_dev_password}
+    hikari:
+      connection-timeout: 3000   # fail fast when MySQL is down instead of hanging for 30s
+
+app:
+  security:
+    # One API key per client application. A request must send its key in the
+    # X-API-Key header. Add an entry here for each new client (mobile app, CLI, ...).
+    api-clients:
+      web-ui: ${WEB_UI_API_KEY:dev-web-ui-api-key}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

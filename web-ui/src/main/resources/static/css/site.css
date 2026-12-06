@@ -1,0 +1,5 @@
+/* Site-specific styles on top of Bootstrap. Keep this small. */
+
+.login-card {
+    max-width: 24rem;
+}
