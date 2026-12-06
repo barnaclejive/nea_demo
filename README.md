@@ -5,7 +5,7 @@ A take-home exercise: monitoring for a fleet of wind farms. See `docs/` for the 
 ## Architecture
 
 ```
-Browser ──login──> web-ui (:9300) ──X-API-Key──> api-service (:9301) ──JDBC──> MySQL (:9302)
+Browser ──login──> web-ui (:9300) ──X-API-Key──> api-service (:9301) ──JPA──> MySQL (:9302)
 ```
 
 | Part | Port | What it is |
@@ -21,7 +21,7 @@ The ports are deliberately unusual so they do not collide with other software on
 - JDK 21 or newer
 - Docker
 
-Maven is not required; the project includes the Maven wrapper (`./mvnw`).
+Maven is not required; the project includes the Maven wrapper (`./mvnw`). Python 3 is needed only to regenerate the synthetic data.
 
 ## Run it
 
@@ -41,14 +41,25 @@ Open http://localhost:9300 and sign in:
 
 The home page shows whether the website can reach the API and whether the API can reach MySQL.
 
+### Load data
+
+The API creates its tables automatically at startup. To load a generated data folder, start the API with the folder's path (it loads, then keeps running):
+
+```bash
+python3 data_generator/generate_data.py --range 6m          # once, if data/ is empty
+./mvnw -pl api-service spring-boot:run -Dspring-boot.run.arguments=--app.data-load.dir=../data
+```
+
+Loading is repeatable. At present it loads farms and turbines only; telemetry loading is the next step.
+
 ### In IntelliJ IDEA
 
-Open the repository folder (or the root `pom.xml`) and let IntelliJ load the Maven project. It creates two modules, `api-service` and `web-ui`. Three run configurations are provided in `.run/`: **api-service**, **web-ui**, and **Full stack**, which starts both. Start MySQL first with `docker compose up -d`.
+Open the repository folder (or the root `pom.xml`) and let IntelliJ load the Maven project. It creates two modules, `api-service` and `web-ui`. Run configurations are provided in `.run/`: **api-service**, **web-ui**, **Full stack** (both), and **api-service (load data)**. Start MySQL first with `docker compose up -d`.
 
 ## Test
 
 ```bash
-./mvnw test                                  # all tests; needs neither MySQL nor a running API
+./mvnw test                                  # all tests; needs Docker (database tests start a throwaway MySQL)
 ./mvnw -pl api-service test                  # one module
 ./mvnw -pl web-ui test -Dtest=WebSecurityTest#homeRedirectsToLoginWhenSignedOut   # one test
 ```

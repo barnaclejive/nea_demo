@@ -10,7 +10,7 @@ Usage (run from anywhere; paths default relative to this file):
 Output (default: <project>/data):
 
     farms.csv                          same schema as the example
-    turbines.csv                       same schema as the example
+    turbines.csv                       the example's schema plus rated_power_kw
     telemetry/YYYY-MM-DD.csv           one file per UTC day, same schema as the example
     ground_truth/anomaly_events.csv    which anomalies were injected, for evaluating detection
     generation_manifest.json           parameters used and counts of every injected issue
@@ -490,7 +490,10 @@ def main() -> None:
     prepare_output(output, args.overwrite)
 
     write_csv(output / "farms.csv", list(farms[0]), (farm.values() for farm in farms))
-    write_csv(output / "turbines.csv", list(turbines[0]), (turbine.values() for turbine in turbines))
+    # rated_power_kw is not in the seed file's schema. It is added because capacity
+    # factor and expected output cannot be calculated without it.
+    write_csv(output / "turbines.csv", [*turbines[0], "rated_power_kw"],
+              ([*turbine.values(), f"{profiles[turbine['farm_id']]['rated_kw']:.0f}"] for turbine in turbines))
 
     config = {
         "seed": args.seed, "severity": severity,

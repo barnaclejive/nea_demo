@@ -21,9 +21,8 @@ Items marked **(proposed)** are AI suggestions not yet confirmed. The data model
 | `/farms/{farmId}` | One farm: summary and a paged turbine table | B shell | all |
 | `/turbines/{turbineId}` | Turbine drill-down: fleet tree, three stacked charts, readings table | C inside B shell | all |
 | `/anomalies` | Full anomalies table with filters | B | all |
-| `/import` | Bulk upload and batch status | Import | OPERATOR, ADMIN |
 
-Deferred: a separate Trends page and auto-refresh. Farm and turbine pages already show trends over the selected range.
+Not being built: the data import page. It was designed (see `ui_design_options.md`) but dropped to save time; data is loaded at API startup instead (section 6). Deferred: a separate Trends page and auto-refresh. Farm and turbine pages already show trends over the selected range.
 
 **How C fits inside B:** the turbine page keeps B's top navigation and filter bar. Below them it uses C's two-column body: the fleet tree on the left (collapsing above the content on narrow screens) and the charts and readings on the right. C's dark header and its own navigation are not used.
 
@@ -55,39 +54,42 @@ All under `/api/v1`, all taking `from` and `to` (UTC) unless noted.
 | `GET /turbines/{id}/readings` | readings table | Newest first; keyset paging (`before`, `limit`); includes `receivedAt` and flags |
 | `GET /turbines/{id}/readings.csv` | export | Streamed |
 | `GET /anomalies` | overview, anomalies | Filters: type, severity, state, farm; keyset paging; `.csv` variant streamed |
-| `POST /imports` | import | Multipart upload of files or a ZIP; returns a batch id immediately |
-| `GET /imports`, `GET /imports/{id}`, `GET /imports/{id}/files` | import | Batch list, progress, paged per-file results |
 
 Paging is keyset-based (a cursor from the last row), not offset-based, so it stays fast on large tables. Responses are `{ items, nextCursor }`.
 
 ## 5. What the UI assumes about the data model
 
-To be designed in the next phase; these are requirements from the UI, not a schema.
+These were the UI's requirements; the schema that meets them is now in `data_model.md`.
 
 - Raw readings are unique per turbine and timestamp, and keep `received_at`. Uploading the same reading twice is harmless.
 - Pre-aggregated hourly and daily rollups exist per turbine and per farm, including expected and received reading counts. The overview and long ranges read rollups, never raw rows.
 - Late readings update the affected rollups, and a "data through" time is tracked.
 - Anomalies are stored as events (turbine, type, severity, start, end, peak value, state), detected at import time.
 - Each turbine has a rated power, needed for capacity factor. The seed `turbines.csv` lacks it.
-- Import batches and their files are tracked with status and row counts.
+- Loaded files are tracked with status and row counts.
 
-## 6. Import flow
+## 6. Loading data
 
-1. The operator selects files or a ZIP. The browser posts them to `web-ui`, which streams them to the API without holding them in memory.
-2. The API stores the upload, creates a batch with one entry per CSV (a ZIP is unpacked as a stream), and returns at once.
-3. A background worker loads files one at a time: validate the header, parse rows in a stream, insert in batches, record counts (loaded, duplicates, late, rejected), then update rollups and detect anomalies for the affected time span.
-4. The page polls batch progress every few seconds and shows per-file results, with error details for failed files.
+Importing through the website is not being built. For the demo, `api-service` loads a generated data folder at startup when `app.data-load.dir` is set, then keeps running:
+
+1. Farms and turbines are loaded first (done).
+2. Each telemetry file is read as a stream and inserted in batches. A reading that already exists is not duplicated.
+3. After each file, the rollups for the hours and days it touched are recalculated and anomalies are detected.
+4. Each file's result is recorded in `import_file`, so an interrupted load resumes where it stopped.
+
+Load speed is not a goal for the demo. If loading six months is slow, that is recorded as a known limitation, with bulk loading (`LOAD DATA`) or a streaming pipeline as the next step. The designed upload screen would call this same loading code.
 
 ## 7. Build order
 
-Each step ends with something demonstrable. Steps 1 to 4 are the core for the interview; later steps are documented as next steps if time runs out.
+Each step ends with something demonstrable. Steps 1 to 5 are the core for the interview; later steps are documented as next steps if time runs out.
 
-1. **Shell:** restyle the existing layout to Option B (top navigation, filter bar, time range in the URL, role-aware Import link).
-2. **Data model and import:** schema, rollups, the import endpoints and the import page. Nothing else can show real data until this works.
-3. **Fleet overview:** summary strip, capacity-factor ranking, farm map, anomalies table with paging.
-4. **Turbine drill-down:** charts with gap and anomaly shading, readings table with "Load older", CSV export, fleet tree.
-5. **Anomalies page** and **farm pages**.
-6. Deferred: trends page, auto-refresh, compare view, acknowledging anomalies.
+1. **Data model** (done): schema and reference data. See `data_model.md`.
+2. **Telemetry loading:** load readings at startup, build rollups, detect anomalies and score detection against the generator's labels. Nothing else can show real data until this works.
+3. **Shell:** restyle the existing layout to Option B (top navigation, filter bar, time range in the URL).
+4. **Fleet overview:** summary strip, capacity-factor ranking, farm map, anomalies table with paging.
+5. **Turbine drill-down:** charts with gap and anomaly shading, readings table with "Load older", CSV export, fleet tree.
+6. **Anomalies page** and **farm pages**.
+7. Deferred: website data import, trends page, auto-refresh, compare view, acknowledging anomalies.
 
 ## 8. Open questions
 

@@ -10,13 +10,32 @@ spring:
     name: api-service
   datasource:
     # Matches docker-compose.yml: MySQL is published on host port 9302.
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:9302}/${DB_NAME:nea_demo}
+    # All timestamps are stored and read as UTC, whatever the machine's time zone.
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:9302}/${DB_NAME:nea_demo}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&rewriteBatchedStatements=true
     username: ${DB_USER:nea_app}
     password: ${DB_PASSWORD:nea_dev_password}
     hikari:
       connection-timeout: 3000   # fail fast when MySQL is down instead of hanging for 30s
+  jpa:
+    hibernate:
+      # Tables are created and extended from the entity classes in com.neademo.api.model.
+      # Convenient for a demo; a production system would use versioned migrations.
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 1000
+        order_inserts: true
+        order_updates: true
 
 app:
+  data-load:
+    # Set to a folder produced by data_generator/generate_data.py to load it at startup, e.g.
+    #   ./mvnw -pl api-service spring-boot:run -Dspring-boot.run.arguments=--app.data-load.dir=../data
+    # Loading is repeatable: rows that already exist are updated, not duplicated.
+    dir: ${DATA_LOAD_DIR:}
   security:
     # One API key per client application. A request must send its key in the
     # X-API-Key header. Add an entry here for each new client (mobile app, CLI, ...).

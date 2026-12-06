@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="api-service (load data)" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <module name="api-service" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.neademo.api.ApiServiceApplication" />
+    <option name="PROGRAM_PARAMETERS" value="--app.data-load.dir=../data" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/api-service" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

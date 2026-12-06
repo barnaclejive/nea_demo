@@ -6,21 +6,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * Runs without MySQL: the status endpoint reports the database as not connected
- * instead of failing, so these tests only exercise API-key security.
- */
-@SpringBootTest(properties = {
-        "app.security.api-clients.test-client=test-key",
-        "spring.datasource.url=jdbc:mysql://localhost:1/none",
-        "spring.datasource.hikari.connection-timeout=250"
-})
 @AutoConfigureMockMvc
-class ApiKeySecurityTest {
+class ApiKeySecurityTest extends MySqlTest {
 
     @Autowired
     MockMvc mvc;
@@ -44,7 +34,7 @@ class ApiKeySecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.service").value("api-service"))
                 .andExpect(jsonPath("$.client").value("test-client"))
-                .andExpect(jsonPath("$.database.connected").value(false));
+                .andExpect(jsonPath("$.database.connected").value(true));
     }
 
     @Test
