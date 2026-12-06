@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B: Workbench fleet overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8}
+a{color:#1558c0;text-decoration:none}a:hover{color:#0d3f8f;text-decoration:underline}
+button{font:inherit;cursor:pointer}
+table{border-collapse:collapse;width:100%}
+th{font-weight:500;text-align:left;color:#55606e;font-size:12px;padding:9px 14px;border-bottom:1px solid #dde1e7;background:#fafbfc;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #eceff3;white-space:nowrap}
+.mono{font-family:'IBM Plex Mono',monospace}
+</style>
+</helmet>
+<div style="min-height: 1040px; background: #f5f6f8; color: #18202b; font-family: Inter, system-ui, sans-serif; font-size: 13px">
+
+<header style="background: #ffffff; border-bottom: 1px solid #dde1e7">
+<div style="max-width: 1400px; margin: 0 auto; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+<div style="font-weight: 600; font-size: 14px; padding: 14px 0">Wind Fleet Monitor</div>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; margin-right: auto">
+<a href="#" style="padding: 15px 10px 13px; color: #18202b; font-weight: 500; border-bottom: 2px solid #1558c0">Overview</a>
+<a href="#" style="padding: 15px 10px 13px; color: #55606e; border-bottom: 2px solid transparent">Farms</a>
+<a href="#" style="padding: 15px 10px 13px; color: #55606e; border-bottom: 2px solid transparent">Turbines</a>
+<a href="#" style="padding: 15px 10px 13px; color: #55606e; border-bottom: 2px solid transparent">Anomalies</a>
+<a href="#" style="padding: 15px 10px 13px; color: #55606e; border-bottom: 2px solid transparent">Trends</a>
+<a href="#" style="padding: 15px 10px 13px; color: #55606e; border-bottom: 2px solid transparent">Data import</a>
+</nav>
+<div style="color: #55606e; font-size: 12px">operator · <span class="mono">OPERATOR</span></div>
+</div>
+</header>
+
+<main style="max-width: 1400px; margin: 0 auto; padding: 18px 24px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<button style="display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; background: #ffffff; border: 1px solid #c9cfd8; border-radius: 6px; color: #18202b; font-weight: 500">Last 24 hours <span class="mono" style="color: #55606e; font-weight: 400; font-size: 12px">Dec 5 20:30 → Dec 6 20:25 UTC</span><svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="#55606e" stroke-width="1.5"></path></svg></button>
+<button style="min-height: 36px; padding: 0 12px; background: #ffffff; border: 1px solid #c9cfd8; border-radius: 6px; color: #18202b">Farm: All (10)</button>
+<button style="min-height: 36px; padding: 0 12px; background: #ffffff; border: 1px solid #c9cfd8; border-radius: 6px; color: #18202b">Status: Any</button>
+<button style="min-height: 36px; padding: 0 12px; background: #ffffff; border: 1px solid #c9cfd8; border-radius: 6px; color: #18202b">Compare: Previous period</button>
+<button style="min-height: 36px; padding: 0 10px; background: transparent; border: 0; color: #1558c0">Reset</button>
+<div style="margin-left: auto; font-size: 12px; color: #55606e">Data through <span class="mono" style="color: #18202b">20:25 UTC</span> · 12 turbines late · 2.5% readings missing</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); background: #ffffff; border: 1px solid #dde1e7; border-radius: 8px">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="5">
+<div style="padding: 14px 18px; border-right: 1px solid #eceff3">
+<div style="color: #55606e; font-size: 12px">{{s.label}}</div>
+<div style="font-size: 24px; font-weight: 600; margin-top: 4px">{{s.value}} <span style="font-size: 13px; font-weight: 400; color: #55606e">{{s.unit}}</span></div>
+<div class="mono" style="font-size: 12px; color: #55606e; margin-top: 2px">{{s.delta}}</div>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="flex: 1 1 480px; min-width: 0; background: #ffffff; border: 1px solid #dde1e7; border-radius: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #eceff3">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Farms by location</h2>
+<span style="font-size: 12px; color: #55606e">Circle size = turbines · shape and color = status</span>
+</div>
+<svg viewBox="0 0 560 300" style="width: 100%; display: block" role="img" aria-label="Schematic map of the ten farms by latitude and longitude">
+<g stroke="#eceff3"><line x1="0" y1="75" x2="560" y2="75"></line><line x1="0" y1="150" x2="560" y2="150"></line><line x1="0" y1="225" x2="560" y2="225"></line><line x1="140" y1="0" x2="140" y2="300"></line><line x1="280" y1="0" x2="280" y2="300"></line><line x1="420" y1="0" x2="420" y2="300"></line></g>
+<g font-family="IBM Plex Mono, monospace" font-size="10" fill="#6b7684"><text x="6" y="71">44°N</text><text x="6" y="146">39°N</text><text x="6" y="221">35°N</text><text x="144" y="294">115°W</text><text x="284" y="294">107°W</text><text x="424" y="294">98°W</text></g>
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="10">
+<g><circle cx="{{d.x}}" cy="{{d.y}}" r="{{d.r}}" fill="{{d.fill}}" fill-opacity="0.18" stroke="{{d.fill}}" stroke-width="{{d.sw}}"></circle><text x="{{d.lx}}" y="{{d.ly}}" text-anchor="{{d.anchor}}" font-family="Inter, sans-serif" font-size="11" fill="#18202b">{{d.name}}</text></g>
+</sc-for>
+</svg>
+</section>
+
+<section style="flex: 1 1 480px; min-width: 0; background: #ffffff; border: 1px solid #dde1e7; border-radius: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #eceff3">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Capacity factor by farm</h2>
+<span style="font-size: 12px; color: #55606e"><span style="display: inline-block; width: 2px; height: 12px; background: #18202b; vertical-align: middle; margin-right: 6px"></span>Previous period</span>
+</div>
+<div style="padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 7px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="10">
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 48px; align-items: center; gap: 10px">
+<a href="#">{{b.name}}</a>
+<div style="position: relative; height: 14px; background: #eef1f5; border-radius: 3px"><div style="width: {{b.w}}; height: 14px; background: #3b7ddd; border-radius: 3px"></div><div style="position: absolute; top: -3px; left: {{b.prev}}; width: 2px; height: 20px; background: #18202b"></div></div>
+<span class="mono" style="text-align: right">{{b.cf}}%</span>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #dde1e7; border-radius: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600; margin-right: 8px">Anomalies in range</h2>
+<span style="border: 1px solid #c9cfd8; border-radius: 14px; padding: 3px 10px; font-size: 12px">Type: All</span>
+<span style="border: 1px solid #1558c0; background: #eaf1fd; color: #0d3f8f; border-radius: 14px; padding: 3px 10px; font-size: 12px">Severity: Critical, Warning ×</span>
+<span style="border: 1px solid #c9cfd8; border-radius: 14px; padding: 3px 10px; font-size: 12px">State: Open</span>
+<button style="margin-left: auto; min-height: 32px; padding: 0 12px; background: #ffffff; border: 1px solid #c9cfd8; border-radius: 6px; color: #18202b">Export CSV</button>
+</div>
+<div style="overflow-x: auto">
+<table>
+<thead><tr><th>Detected (UTC) ↓</th><th>Severity</th><th>Type</th><th>Turbine</th><th>Farm</th><th>Peak value</th><th>Duration</th><th>State</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<tr><td class="mono">{{r.t}}</td><td><span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: {{r.bg}}; color: {{r.fg}}">{{r.sev}}</span></td><td>{{r.type}}</td><td><a href="#" class="mono">{{r.turbine}}</a></td><td>{{r.farm}}</td><td class="mono">{{r.peak}}</td><td class="mono">{{r.dur}}</td><td>{{r.state}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; font-size: 12px; color: #55606e">
+<span>Rows per page</span>
+<button style="min-height: 30px; padding: 0 10px; background: #ffffff; border: 1px solid #c9cfd8; border-radius: 6px; color: #18202b">25</button>
+<span style="margin-left: auto" class="mono">1–7 of 235</span>
+<button disabled style="min-height: 30px; padding: 0 12px; background: #f5f6f8; border: 1px solid #dde1e7; border-radius: 6px; color: #6b7684">Previous</button>
+<button style="min-height: 30px; padding: 0 12px; background: #ffffff; border: 1px solid #c9cfd8; border-radius: 6px; color: #18202b">Next</button>
+</div>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const stats = [
+      { label: 'Fleet output', value: '742', unit: 'MW', delta: '+3.1% vs previous 24h' },
+      { label: 'Capacity factor', value: '67.1', unit: '%', delta: '+2.0 pts' },
+      { label: 'Turbines reporting', value: '304', unit: 'of 316', delta: '12 late' },
+      { label: 'Open anomalies', value: '23', unit: '', delta: '4 critical · 19 warning' },
+      { label: 'Data completeness', value: '97.5', unit: '%', delta: '−0.1 pts' }
+    ];
+    // name, lat, lon, turbines, capacity factor %, previous %, status
+    const farms = [
+      ['Prairie Ridge', 41.25, -96.53, 36, 66, 69, 'crit'], ['High Plains', 39.75, -101.22, 42, 70, 68, 'warn'],
+      ['Red Canyon', 35.12, -106.55, 17, 62, 61, 'ok'], ['Buffalo Creek', 44.98, -103.44, 38, 68, 64, 'ok'],
+      ['Blue Sky', 31.88, -102.17, 44, 71, 70, 'ok'], ['Cedar Valley', 42.11, -93.62, 10, 55, 63, 'warn'],
+      ['Mesa Wind', 34.72, -111.83, 13, 59, 60, 'warn'], ['Great Divide', 46.22, -112.44, 46, 73, 70, 'ok'],
+      ['Rolling Hills', 38.91, -98.12, 30, 64, 66, 'warn'], ['Coastal Breeze', 36.55, -121.92, 40, 69, 67, 'ok']
+    ];
+    const col = { ok: '#1a7f5a', warn: '#b26a00', crit: '#c62f3a' };
+    const dots = farms.map((f) => {
+      const x = (f[2] + 124) / 34 * 560, y = (48 - f[1]) / 18 * 300, r = 6 + f[3] / 4;
+      const left = f[0] === 'Cedar Valley' || f[0] === 'High Plains'; const above = f[0] === 'Cedar Valley';
+      return { name: f[0], x: x.toFixed(0), y: y.toFixed(0), r: r.toFixed(0), fill: col[f[6]], sw: f[6] === 'ok' ? 1.5 : 3,
+        anchor: left ? 'end' : 'start', lx: (above ? x + r : left ? x - r - 5 : x + r + 5).toFixed(0), ly: (above ? y - r - 6 : y + 4).toFixed(0) };
+    });
+    const bars = farms.slice().sort((a, b) => b[4] - a[4]).map((f) => ({ name: f[0], cf: f[4], w: f[4] + '%', prev: f[5] + '%' }));
+    const sev = { C: ['Critical', '#fde8ea', '#a01f2a'], W: ['Warning', '#fff1d6', '#7a4a00'] };
+    const rows = [
+      ['12-06 20:10', 'C', 'Gearbox overheating', 'TURB014', 'Prairie Ridge', '126.4 °C', 'ongoing', 'Open'],
+      ['12-06 20:05', 'C', 'Zero output in wind', 'TURB131', 'Buffalo Creek', '0 kW at 14.4 m/s', 'ongoing', 'Open'],
+      ['12-06 19:50', 'W', 'Blade pitch spike', 'TURB052', 'High Plains', '44.0°', '5 min', 'Open'],
+      ['12-06 19:35', 'W', 'Blade pitch spike', 'TURB260', 'Rolling Hills', '41.2°', '5 min', 'Open'],
+      ['12-06 19:10', 'C', 'Gearbox overheating', 'TURB018', 'Prairie Ridge', '119.0 °C', '15 min', 'Open'],
+      ['12-06 18:40', 'W', 'No data', 'TURB207', 'Cedar Valley', 'n/a', '25 min', 'Open'],
+      ['12-06 18:15', 'C', 'Zero output in wind', 'TURB090', 'High Plains', '0 kW at 12.9 m/s', '15 min', 'Open']
+    ].map((r) => ({ t: r[0], sev: sev[r[1]][0], bg: sev[r[1]][1], fg: sev[r[1]][2], type: r[2], turbine: r[3], farm: r[4], peak: r[5], dur: r[6], state: r[7] }));
+    return { stats, dots, bars, rows };
+  }
+}
+</script>
+</body>
+</html>

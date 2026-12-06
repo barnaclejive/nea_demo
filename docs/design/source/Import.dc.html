@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Data import: bulk upload</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f6f8}
+a{color:#1558c0;text-decoration:none}a:hover{color:#0d3f8f;text-decoration:underline}
+button{font:inherit;cursor:pointer}
+table{border-collapse:collapse;width:100%}
+th{font-weight:500;text-align:right;color:#55606e;font-size:12px;padding:9px 14px;border-bottom:1px solid #dde1e7;background:#fafbfc;white-space:nowrap}
+td{padding:9px 14px;border-bottom:1px solid #eceff3;white-space:nowrap;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px}
+th:first-child,td:first-child,th:last-child,td:last-child{text-align:left}
+</style>
+</helmet>
+<div style="min-height: 1000px; background: #f5f6f8; color: #18202b; font-family: Inter, system-ui, sans-serif; font-size: 13px">
+
+<header style="background: #ffffff; border-bottom: 1px solid #dde1e7">
+<div style="max-width: 1400px; margin: 0 auto; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+<div style="font-weight: 600; font-size: 14px; padding: 14px 0">Wind Fleet Monitor</div>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; margin-right: auto">
+<a href="OptionB.dc.html" style="padding: 15px 10px 13px; color: #55606e; border-bottom: 2px solid transparent">Overview</a>
+<a href="#" style="padding: 15px 10px 13px; color: #55606e; border-bottom: 2px solid transparent">Farms</a>
+<a href="#" style="padding: 15px 10px 13px; color: #55606e; border-bottom: 2px solid transparent">Turbines</a>
+<a href="#" style="padding: 15px 10px 13px; color: #55606e; border-bottom: 2px solid transparent">Anomalies</a>
+<a href="#" style="padding: 15px 10px 13px; color: #55606e; border-bottom: 2px solid transparent">Trends</a>
+<a href="#" style="padding: 15px 10px 13px; color: #18202b; font-weight: 500; border-bottom: 2px solid #1558c0">Data import</a>
+</nav>
+<div style="color: #55606e; font-size: 12px">operator · <span style="font-family: 'IBM Plex Mono', monospace">OPERATOR</span></div>
+</div>
+</header>
+
+<main style="max-width: 1400px; margin: 0 auto; padding: 20px 24px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+
+<div>
+<h1 style="margin: 0 0 4px; font-size: 20px; font-weight: 600">Data import</h1>
+<p style="margin: 0; color: #55606e; max-width: 760px">Upload telemetry CSV files, or a ZIP containing them. Files are checked and loaded in the background, so you can leave this page while a batch runs. Available to the Operator and Admin roles.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="flex: 999 1 520px; min-width: 0; background: #ffffff; border: 2px dashed #b3bcc8; border-radius: 8px; padding: 30px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#55606e" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"></path></svg>
+<div style="font-size: 15px; font-weight: 500">Drop CSV or ZIP files here</div>
+<div style="color: #55606e">Any number of files at once. A ZIP is unpacked and each CSV inside is treated as its own file.</div>
+<button style="min-height: 38px; padding: 0 16px; background: #1558c0; border: 1px solid #1558c0; border-radius: 6px; color: #ffffff; font-weight: 500; margin-top: 4px">Choose files…</button>
+<div style="color: #55606e; font-size: 12px">Expected columns: <span style="font-family: 'IBM Plex Mono', monospace">turbine_id, farm_id, timestamp, received_at, power_output_kw, wind_speed_ms, rotor_rpm, blade_pitch_deg, gearbox_temp_c</span></div>
+</section>
+
+<section style="flex: 1 1 300px; min-width: 0; background: #ffffff; border: 1px solid #dde1e7; border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Import options</h2>
+<div>
+<label for="dup" style="display: block; font-weight: 500; margin-bottom: 5px">If a reading already exists</label>
+<select id="dup" style="width: 100%; min-height: 36px; padding: 0 8px; border: 1px solid #c9cfd8; border-radius: 6px; font: inherit; background: #ffffff; color: #18202b"><option>Keep the existing reading (skip)</option><option>Replace with the uploaded reading</option></select>
+<div style="color: #55606e; font-size: 12px; margin-top: 5px">A reading is identified by turbine and timestamp, so re-uploading a file is safe.</div>
+</div>
+<div>
+<label for="bad" style="display: block; font-weight: 500; margin-bottom: 5px">If a file has invalid rows</label>
+<select id="bad" style="width: 100%; min-height: 36px; padding: 0 8px; border: 1px solid #c9cfd8; border-radius: 6px; font: inherit; background: #ffffff; color: #18202b"><option>Load the valid rows, report the rest</option><option>Reject the whole file</option></select>
+</div>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 28px"><input type="checkbox" style="width: 16px; height: 16px"> Validate only, do not load</label>
+</section>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #dde1e7; border-radius: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 16px 10px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Batch 42 · <span style="font-family: 'IBM Plex Mono', monospace; font-weight: 500">telemetry_2026H2.zip</span></h2>
+<span style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: #eaf1fd; color: #0d3f8f">RUNNING</span>
+<span style="color: #55606e; margin-right: auto">184 files · started 20:41 UTC by operator</span>
+<button style="min-height: 32px; padding: 0 12px; background: #ffffff; border: 1px solid #c9cfd8; border-radius: 6px; color: #18202b">Cancel remaining</button>
+</div>
+<div style="padding: 0 16px 14px">
+<div style="display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #eceff3" role="img" aria-label="121 loaded, 2 failed, 1 loading, 60 queued">
+<div style="width: 65.8%; background: #1a7f5a"></div><div style="width: 1.1%; background: #c62f3a"></div><div style="width: 0.6%; background: #3b7ddd"></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 8px; font-size: 12px; color: #55606e">
+<span><span style="font-family: 'IBM Plex Mono', monospace; color: #18202b">121</span> loaded</span>
+<span><span style="font-family: 'IBM Plex Mono', monospace; color: #a01f2a">2</span> failed</span>
+<span><span style="font-family: 'IBM Plex Mono', monospace; color: #18202b">1</span> loading</span>
+<span><span style="font-family: 'IBM Plex Mono', monospace; color: #18202b">60</span> queued</span>
+<span style="margin-left: auto"><span style="font-family: 'IBM Plex Mono', monospace; color: #18202b">10,697,480</span> rows loaded · <span style="font-family: 'IBM Plex Mono', monospace; color: #18202b">0</span> duplicates skipped · <span style="font-family: 'IBM Plex Mono', monospace; color: #18202b">14</span> rows rejected</span>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; border-top: 1px solid #eceff3">
+<span style="border: 1px solid #1558c0; background: #eaf1fd; color: #0d3f8f; border-radius: 14px; padding: 3px 10px; font-size: 12px">All 184</span>
+<span style="border: 1px solid #c9cfd8; border-radius: 14px; padding: 3px 10px; font-size: 12px">Failed 2</span>
+<span style="border: 1px solid #c9cfd8; border-radius: 14px; padding: 3px 10px; font-size: 12px">With rejected rows 3</span>
+</div>
+<div style="overflow-x: auto">
+<table>
+<thead><tr><th>File</th><th>Size</th><th>Rows read</th><th>Loaded</th><th>Duplicates</th><th>Arrived late</th><th>Rejected</th><th>Status</th></tr></thead>
+<tbody>
+<sc-for list="{{files}}" as="f" hint-placeholder-count="8">
+<tr><td>{{f.name}}</td><td>{{f.size}}</td><td>{{f.read}}</td><td>{{f.loaded}}</td><td>{{f.dup}}</td><td>{{f.late}}</td><td style="color: {{f.rejColor}}">{{f.rej}}</td>
+<td style="font-family: Inter, sans-serif; font-size: 13px"><span style="display: inline-block; width: 8px; height: 8px; border-radius: {{f.shape}}; background: {{f.color}}; margin-right: 8px"></span>{{f.status}} <sc-if value="{{f.link}}" hint-placeholder-val="{{ false }}"><a href="#" style="margin-left: 6px">View errors</a></sc-if></td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; font-size: 12px; color: #55606e">
+<span style="margin-left: auto; font-family: 'IBM Plex Mono', monospace">120–127 of 184</span>
+<button style="min-height: 30px; padding: 0 12px; background: #ffffff; border: 1px solid #c9cfd8; border-radius: 6px; color: #18202b">Previous</button>
+<button style="min-height: 30px; padding: 0 12px; background: #ffffff; border: 1px solid #c9cfd8; border-radius: 6px; color: #18202b">Next</button>
+</div>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #dde1e7; border-radius: 8px">
+<div style="padding: 12px 16px"><h2 style="margin: 0; font-size: 14px; font-weight: 600">Previous batches</h2></div>
+<div style="overflow-x: auto">
+<table>
+<thead><tr><th>Batch</th><th>Started (UTC)</th><th>Files</th><th>Rows loaded</th><th>Rejected</th><th>Duration</th><th>Uploaded by</th></tr></thead>
+<tbody>
+<tr><td><a href="#">41 · 2026-06-06.csv</a></td><td>12-06 20:38</td><td>1</td><td>30,112</td><td>0</td><td>4 s</td><td style="font-family: Inter, sans-serif; font-size: 13px">operator</td></tr>
+<tr><td><a href="#">40 · seed_telemetry.csv</a></td><td>12-06 20:35</td><td>1</td><td>1,122</td><td>0</td><td>1 s</td><td style="font-family: Inter, sans-serif; font-size: 13px">admin</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1140}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = {
+      ok: ['Loaded', '#1a7f5a', '50%'], run: ['Loading, 64%', '#3b7ddd', '50%'],
+      wait: ['Queued', '#b3bcc8', '50%'], fail: ['Failed: missing column received_at', '#c62f3a', '0'],
+      part: ['Loaded with rejected rows', '#b26a00', '0']
+    };
+    const F = (name, size, read, loaded, dup, late, rej, s) => ({ name, size, read, loaded, dup, late, rej,
+      rejColor: rej !== '0' && rej !== '—' ? '#a01f2a' : '#18202b',
+      status: st[s][0], color: st[s][1], shape: st[s][2], link: s === 'fail' || s === 'part' });
+    const files = [
+      F('2026-10-03.csv', '7.1 MB', '88,402', '88,402', '0', '35,391', '0', 'ok'),
+      F('2026-10-04.csv', '7.1 MB', '88,377', '88,371', '0', '35,360', '6', 'part'),
+      F('2026-10-05.csv', '7.0 MB', '—', '—', '—', '—', '—', 'fail'),
+      F('2026-10-06.csv', '7.1 MB', '88,455', '88,455', '0', '35,402', '0', 'ok'),
+      F('2026-10-07.csv', '7.1 MB', '56,580', '56,580', '0', '22,641', '0', 'run'),
+      F('2026-10-08.csv', '7.1 MB', '—', '—', '—', '—', '—', 'wait'),
+      F('2026-10-09.csv', '7.1 MB', '—', '—', '—', '—', '—', 'wait'),
+      F('2026-10-10.csv', '7.1 MB', '—', '—', '—', '—', '—', 'wait')
+    ];
+    return { files };
+  }
+}
+</script>
+</body>
+</html>
