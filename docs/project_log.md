@@ -219,4 +219,3 @@ Stuff I chose not to do, or would want to ask someone about first. These are del
 
 - **Next:** write the design overview and the AI usage summary from this log.
 - Review the generated code; check the IntelliJ modules and run configurations work.
-- Nothing since the data model step is committed yet.
