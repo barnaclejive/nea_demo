@@ -24,13 +24,24 @@ import jakarta.persistence.UniqueConstraint;
         uniqueConstraints = @UniqueConstraint(name = "uq_anomaly_event", columnNames = {"turbine_id", "type", "started_at"}),
         indexes = {
                 @Index(name = "ix_anomaly_time", columnList = "started_at, id"),           // newest-first paging, fleet-wide
-                @Index(name = "ix_anomaly_farm_time", columnList = "farm_id, started_at, id")
+                @Index(name = "ix_anomaly_farm_time", columnList = "farm_id, started_at, id"),
+                @Index(name = "ix_anomaly_ended", columnList = "ended_at")                 // "what is active now" for status
         })
 public class Anomaly {
 
-    public enum Type { GEARBOX_OVERHEAT, PITCH_SPIKE, ZERO_OUTPUT_IN_WIND }
-
     public enum Severity { CRITICAL, WARNING }
+
+    public enum Type {
+        GEARBOX_OVERHEAT(Severity.CRITICAL),
+        ZERO_OUTPUT_IN_WIND(Severity.CRITICAL),
+        PITCH_SPIKE(Severity.WARNING);
+
+        public final Severity severity;
+
+        Type(Severity severity) {
+            this.severity = severity;
+        }
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -70,6 +81,19 @@ public class Anomaly {
     private BigDecimal contextValue;
 
     protected Anomaly() {
+    }
+
+    public Anomaly(Integer turbineId, Integer farmId, Type type, Instant startedAt, Instant endedAt,
+                   int readingCount, BigDecimal peakValue, BigDecimal contextValue) {
+        this.turbineId = turbineId;
+        this.farmId = farmId;
+        this.type = type;
+        this.severity = type.severity;
+        this.startedAt = startedAt;
+        this.endedAt = endedAt;
+        this.readingCount = readingCount;
+        this.peakValue = peakValue;
+        this.contextValue = contextValue;
     }
 
     public Long getId() { return id; }

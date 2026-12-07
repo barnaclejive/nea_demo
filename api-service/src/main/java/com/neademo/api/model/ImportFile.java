@@ -59,6 +59,34 @@ public class ImportFile {
     protected ImportFile() {
     }
 
+    public ImportFile(String fileName) {
+        this.fileName = fileName;
+    }
+
+    public void started(Instant when) {
+        status = Status.LOADING;
+        startedAt = when;
+        finishedAt = null;
+        error = null;
+        rowsRead = rowsLoaded = rowsDuplicate = rowsLate = rowsRejected = 0;
+    }
+
+    public void loaded(Instant when, int read, int loaded, int duplicate, int late, int rejected) {
+        status = Status.LOADED;
+        finishedAt = when;
+        rowsRead = read;
+        rowsLoaded = loaded;
+        rowsDuplicate = duplicate;
+        rowsLate = late;
+        rowsRejected = rejected;
+    }
+
+    public void failed(Instant when, String message) {
+        status = Status.FAILED;
+        finishedAt = when;
+        error = message == null ? "unknown error" : message.substring(0, Math.min(1000, message.length()));
+    }
+
     public Long getId() { return id; }
     public String getFileName() { return fileName; }
     public Status getStatus() { return status; }

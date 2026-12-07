@@ -81,8 +81,12 @@ ON_TIME_LAGS = {1: 268, 2: 283, 4: 122}
 LATE_LAGS = {7: 131, 10: 6, 11: 135, 12: 7, 15: 9, 18: 148, 22: 10, 25: 3}
 P_LATE = sum(LATE_LAGS.values()) / (sum(LATE_LAGS.values()) + sum(ON_TIME_LAGS.values()))  # 0.40
 
-# Each anomaly type occurred once in 4 turbine-days.
-ANOMALY_EVENTS_PER_TURBINE_DAY = 0.25
+# In the example each anomaly type occurred once in 4 turbine-days (0.25). The
+# generator uses half of that: across a full fleet the example's rate gives about
+# 240 events a day, which looked too high to be useful. Neither figure is based on
+# real turbine fault rates.
+EXAMPLE_ANOMALY_EVENTS_PER_TURBINE_DAY = 0.25
+ANOMALY_EVENTS_PER_TURBINE_DAY = EXAMPLE_ANOMALY_EVENTS_PER_TURBINE_DAY / 2
 ZERO_OUTPUT, PITCH_SPIKE, OVERHEAT = "zero_output_in_wind", "pitch_spike", "gearbox_overheat"
 ANOMALY_ROWS = {ZERO_OUTPUT: 3, PITCH_SPIKE: 1, OVERHEAT: 3}
 ZERO_OUTPUT_MIN_WIND = 8.0  # only inject where the wind makes zero output clearly wrong
@@ -568,7 +572,7 @@ def main() -> None:
     print(f"  missing readings  {missing:>10,}  ({missing / expected:.2%} of expected; example {30 / 1152:.2%})")
     print(f"  late rows (7+ min){totals['late']:>10,}  ({totals['late'] / max(1, totals['written']):.2%} of rows; example {P_LATE:.2%})")
     for kind in ANOMALY_ROWS:
-        print(f"  {kind:<18}{totals[kind]:>10,}  ({totals[kind] / turbine_days:.3f} per turbine-day; example 0.250)")
+        print(f"  {kind:<18}{totals[kind]:>10,}  ({totals[kind] / turbine_days:.3f} per turbine-day; example {EXAMPLE_ANOMALY_EVENTS_PER_TURBINE_DAY:.3f})")
 
 
 if __name__ == "__main__":

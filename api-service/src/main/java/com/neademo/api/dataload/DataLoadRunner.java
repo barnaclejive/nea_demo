@@ -11,7 +11,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Loads a generated data folder at startup when app.data-load.dir is set, then
- * leaves the API running. This is the demo's way of getting data into MySQL;
+ * leaves the API running. The API answers requests while the load is in
+ * progress. Files already loaded are skipped, so an interrupted load resumes. This is the demo's way of getting data into MySQL;
  * uploading through the website was left out to save time.
  */
 @Component
@@ -21,10 +22,12 @@ public class DataLoadRunner implements ApplicationRunner {
 
     private final DataLoadProperties properties;
     private final ReferenceDataLoader referenceData;
+    private final TelemetryLoader telemetry;
 
-    public DataLoadRunner(DataLoadProperties properties, ReferenceDataLoader referenceData) {
+    public DataLoadRunner(DataLoadProperties properties, ReferenceDataLoader referenceData, TelemetryLoader telemetry) {
         this.properties = properties;
         this.referenceData = referenceData;
+        this.telemetry = telemetry;
     }
 
     @Override
@@ -38,6 +41,11 @@ public class DataLoadRunner implements ApplicationRunner {
         }
         log.info("Loading data from {}", dir);
         referenceData.load(dir);
-        // Telemetry loading (readings, rollups, anomaly detection) is added in the next step.
+        Path telemetryDir = dir.resolve("telemetry");
+        if (Files.isDirectory(telemetryDir)) {
+            telemetry.loadDirectory(telemetryDir);
+        } else {
+            log.warn("No telemetry folder in {}; only farms and turbines were loaded", dir);
+        }
     }
 }
