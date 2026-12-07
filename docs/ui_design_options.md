@@ -8,7 +8,7 @@ A record of the UI/UX design investigation: what was asked, how the options were
 - **Input:** one prompt containing the five goals from the exercise brief, plus my own requirements:
   - bulk import of CSV or ZIP files by operators;
   - controls that keep the UI fast as data grows: time ranges, paging, streamed data;
-  - built for technical operations users, polished, modelled on established monitoring tools, and not a generic "AI-generated" look.
+  - built for technical operations users, polished, and modelled on established monitoring tools.
 - **Output:** three distinct directions and an import screen, within a few minutes of the prompt, before any feature code existed. The mock-ups use the real farm names, turbine counts and anomaly types from the generated dataset, so they read as the actual product. The numbers shown are illustrative.
 - **Live canvas:** https://claude.ai/artifact/WyqwBEC2jvLYjjSc5JqouT (private to my account).
 - **Screenshots below** were rendered locally from the same design source files (kept in `design/source/`), with headless Chrome at 1440 px wide.

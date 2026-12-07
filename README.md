@@ -2,7 +2,11 @@
 
 A take-home exercise: a monitoring application for a fleet of wind farms. Operators sign in to a website that shows a fleet overview, farm comparison, turbine drill-down and detected anomalies, built from 5-minute turbine telemetry.
 
-The exercise brief, the two written deliverables (design overview and AI usage summary), the data model, the UI plan and the project log are all in `docs/`.
+**Start with the [project log](docs/project_log.md).** It is the key record of how this was built: the decisions and why, the assumptions, how AI was used and checked at each phase, and what I would do with more time.
+
+The two written deliverables are short and link back to it: the [design overview](docs/design_overview.md) and the [AI usage summary](docs/ai_usage_summary.md).
+
+The exercise brief, the data model, the API contract, the UI plan and screenshots of the pages are also in `docs/`.
 
 ```
 Browser ──login──> web-ui (:9300) ──X-API-Key──> api-service (:9301) ──JPA──> MySQL (:9302)
@@ -188,7 +192,7 @@ ADMIN_PASSWORD=something-better
 
 The database name, user and passwords are applied by MySQL only when its volume is first created. To change them later, reset the database with `down -v`.
 
-- **Website login:** users and roles are hard-coded in `web-ui`'s `application.yml`. This is a deliberate simplification for the exercise; a real deployment would use an identity provider.
+- **Website login:** users and roles are hard-coded in `web-ui`'s `application.yml`. This is a deliberate simplification for the exercise; a real deployment would use whatever security and authentication mechanism the organisation already has or requires.
 - **API authentication:** each client application has its own API key (`app.security.api-clients` in `api-service`), sent in the `X-API-Key` header. The website's key is in its own `application.yml` and must match.
 - **Database credentials:** held only by `api-service`.
 

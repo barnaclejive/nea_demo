@@ -82,7 +82,7 @@ Load speed is not a goal for the demo. If loading six months is slow, that is re
 
 ## 7. Build order
 
-Each step ends with something demonstrable. Steps 1 to 5 are the core for the interview; later steps are documented as next steps if time runs out.
+Each step ends with something demonstrable. Steps 1 to 5 are the core; step 6 follows, and step 7 is documented as future work.
 
 1. **Data model** (done): schema and reference data. See `data_model.md`.
 2. **Telemetry loading** (done): readings loaded at startup, rollups built, anomalies detected and scored against the generator's labels.

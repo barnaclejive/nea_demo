@@ -25,7 +25,7 @@ app:
 
   security:
     # Website logins are deliberately hard-coded for this exercise. In production
-    # this would be replaced by an identity provider (OIDC / SSO).
+    # this would be replaced by whatever authentication mechanism is required or available.
     # Roles: ADMIN, OPERATOR, VIEWER.
     users:
       - username: admin

@@ -2,22 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Keep the project log current (do this on every prompt)
-
-`docs/project_log.md` records key prompts, decisions, assumptions, tradeoffs and AI usage. It feeds three exercise deliverables (design overview, AI usage summary, interview walkthrough), so it matters as much as the code.
-
-On every prompt, consider whether the log needs adjusting, and update it in the same turn as the work:
-
-- Record only what serves the interview discussion: key steps, decisions and their tradeoffs, assumptions, how AI output was verified, and AI mistakes. Do not log every step.
-- Its purpose is to give the user (and the interviewers) the most interesting talking points, organised by phase of work. It is not a record of all work or of every interaction with the AI. There is no fixed length limit now (the user lifted it and will shorten later if needed), but every addition must earn its place: no minor details. Keep the current format (phase sections with prompt, decisions, AI-proposed, verification), and still merge and condense older material when it helps.
-- Write it in the user's voice: first person and casual, the way they would talk a teammate through it (contractions, plain words, direct). Not formal report prose. Do not imitate their typos or copy their wording exactly.
-- Everyone reads it, interviewers included. Never write notes addressed to the user personally (for example "I should be ready to defend these") or reminders about how to present something.
-- Separate decisions the user made from ones the AI proposed, and say honestly what the user has and has not reviewed.
-- Move items out of "Open items" as they are resolved.
-
 ## Status
 
-A take-home exercise, feature-complete for the planned scope. It has the synthetic data generator, the API (15 read endpoints), and the website: fleet overview (`/`), farm comparison (`/farms`), farm page, turbines landing page with the fleet tree (`/turbines`), turbine drill-down (`/turbines/{code}`), anomalies (`/anomalies`) and a connectivity page (`/status`). The dev database is loaded: 16.2 million readings, rollups and about 21,500 detected anomalies. Still to write: the design overview and AI usage summary deliverables. Importing data through the website was designed but deliberately dropped by the user to save time: do not build it.
+A take-home exercise, feature-complete for the planned scope. It has the synthetic data generator, the API (15 read endpoints), and the website: fleet overview (`/`), farm comparison (`/farms`), farm page, turbines landing page with the fleet tree (`/turbines`), turbine drill-down (`/turbines/{code}`), anomalies (`/anomalies`) and a connectivity page (`/status`). The dev database is loaded: 16.2 million readings, rollups and about 21,500 detected anomalies. The written deliverables are `docs/design_overview.md` and `docs/ai_usage_summary.md`; `docs/project_log.md` records how the project was built, phase by phase. Importing data through the website was designed but deliberately left out: do not build it.
 
 The UI direction is decided: **Option B (light "workbench") is the shell and fleet overview; Option C ("explorer") is the turbine drill-down.** `docs/ui_implementation_plan.md` is the plan the pages were built from; `docs/screenshots/` shows the built pages. Screenshots are in `docs/design/`; the mock-ups' markup and colors are in `docs/design/source/` (design-canvas format, reference only, not application code).
 
@@ -41,17 +28,17 @@ A Maven multi-module project (root `pom.xml`, Spring Boot 4.1, compiled for Java
 - **`api-service`** owns all data and is the only module that connects to MySQL. It exists so other clients (mobile, CLI) can be added later, so business logic and data access belong here, not in the website.
   - Stateless. Every request needs an `X-API-Key` header matching an entry in `app.security.api-clients` (one key per client application; the principal is the client's name). Only `/actuator/health` is open.
   - Endpoints live under `/api/v1/` and are specified in `docs/api_contract.md`. Read endpoints are in feature packages (`fleet`, `farm`, `turbine`, `anomaly`) with shared pieces in `common` (time range, resolution choice, the status rule). `turbine/ReadingQueries` is the only code that reads the `reading` table for the API.
-  - Uses Spring Data JPA. This is the user's choice over JDBC with Flyway: do not reintroduce Flyway or switch to plain JDBC. The entity classes in `com.neademo.api.model` define the schema and Hibernate creates the tables at startup (`ddl-auto: update`), so the API will not start if MySQL is down. `update` only adds; after renaming or removing a column, reset the dev database with `docker compose down -v`. Use native SQL through JPA for set-based work such as rollup recalculation.
+  - Uses Spring Data JPA. This was chosen over JDBC with Flyway: do not reintroduce Flyway or switch to plain JDBC. The entity classes in `com.neademo.api.model` define the schema and Hibernate creates the tables at startup (`ddl-auto: update`), so the API will not start if MySQL is down. `update` only adds; after renaming or removing a column, reset the dev database with `docker compose down -v`. Use native SQL through JPA for set-based work such as rollup recalculation.
   - Read `docs/data_model.md` before touching the model: screens read the rollup tables, not `reading`; rollups are recalculated per bucket from raw readings; composite keys are turbine (or farm) first, then time, and a test guards that order; tables join on numeric ids while the API and files use codes (`FARM01`, `TURB014`); all times are UTC (`Instant`).
-  - MySQL for telemetry is a recognised limitation the user wants stated clearly wherever storage is discussed: a time-series database (TimescaleDB) is what they would use in production, and MySQL was kept to stay inside the time budget. Do not propose migrating during this exercise.
+  - MySQL for telemetry is a known limitation: a time-series database (TimescaleDB) is the production choice, and MySQL was kept to stay inside the time budget. See `docs/data_model.md`.
   - Data is loaded at startup by `com.neademo.api.dataload` when `app.data-load.dir` is set. `TelemetryLoader` inserts each file (one transaction per file, `INSERT IGNORE` so re-loading is harmless), then `RollupCalculator` rebuilds the affected rollup buckets and `AnomalyDetector` re-detects events around the file's time span. `data_generator/score_detection.py` scores detection against the labels; the application itself must never read `ground_truth/`.
   - **Querying `reading`: always give explicit turbine ids with the time range** (`WHERE turbine_id IN (...) AND ts >= ? AND ts < ?`, or a single `turbine_id = ?`). Joining from `turbine` to `reading` with the time range in the join condition makes MySQL read every reading each turbine has ever had; this caused a load that slowed with every file. Check new queries on the full dataset with `EXPLAIN` (expect `type: range`). `reading` has no index on `ts` alone by design; fleet-wide questions belong to the rollup tables, which are indexed by `bucket_start`.
   - In native SQL through JPA, avoid colons inside string literals (for example time formats); Hibernate reads `:name` as a parameter.
 - **`web-ui`** is the Thymeleaf website, styled with Bootstrap 5.3 served from a WebJar (no CDN). It has no database.
   - All API access goes through `com.neademo.web.api.ApiClient`, which attaches the API key; nothing else may call the API. `docs/api_contract.md` defines every endpoint and is the agreement between the two modules: change it in the same change as the code. Page JavaScript and downloads reach the API through the website's `/ui/data/**` forwarder, never directly.
-  - Logins are hard-coded in `application.yml` (`app.security.users`) with roles ADMIN, OPERATOR, VIEWER. This is a deliberate simplification chosen by the user; do not replace it with a user table or identity provider unless asked.
+  - Logins are hard-coded in `application.yml` (`app.security.users`) with roles ADMIN, OPERATOR, VIEWER. This is a deliberate simplification; do not replace it with a user table or another authentication mechanism unless asked.
   - Read `web-ui/SHELL.md` before adding or changing a page: it documents the shared fragments, the global time range (`TimeRange`, anchored to the fleet's `dataThrough`, not the wall clock), `ApiClient`, and the `App` JavaScript helpers. Page-specific CSS and JavaScript go in the page's own files. Restrict by role with `sec:authorize` in templates, URL rules in `SecurityConfig`, or `@PreAuthorize` (method security is enabled).
-- **Ports 9300 to 9302 are deliberate**, chosen to avoid collisions on the user's machines (one has a database on 3306 and other services on 8080/8081). Keep new services in the 93xx range and overridable by environment variable.
+- **Ports 9300 to 9302 are deliberate**, chosen to avoid collisions with software already running on a developer's machine (commonly a database on 3306 and services on 8080/8081). Keep new services in the 93xx range and overridable by environment variable.
 - **Configuration** is in each module's `application.yml`, with `${ENV_VAR:dev-default}` for anything environment-specific. The website's API key must match the API's entry for `web-ui`.
 
 Spring Boot 4 differs from 3 in ways that matter here: starters are split by technology (`spring-boot-starter-webmvc`, `-restclient`, `-webmvc-test`, `-security-test`), test auto-configuration moved packages (for example `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc`), and Spring Security 7 adds a `FACTOR_PASSWORD` authority next to a user's roles (filter on the `ROLE_` prefix when displaying roles).
@@ -93,7 +80,7 @@ python3 data_generator/generate_data.py --range 2d --max-turbines 10 --output /s
 ```
 
 - `--range` takes `y`, `m` (months, not minutes), `w`, `d`. `--end` is rounded down to a 5-minute mark.
-- `--data-quality-factor`: 1 = no issues, 0 = missing and late readings at the example data's rate, and anomalies at half the example's rate (the user halved it; see `ANOMALY_EVENTS_PER_TURBINE_DAY`). Scaling is linear.
+- `--data-quality-factor`: 1 = no issues, 0 = missing and late readings at the example data's rate, and anomalies at half the example's rate (see `ANOMALY_EVENTS_PER_TURBINE_DAY`). Scaling is linear.
 - The script refuses to write into a folder that already holds generated data unless `--overwrite` is passed.
 - Scale: about 86,000 rows (7 MB) per day at full fleet; 3 months takes a few seconds.
 
@@ -109,7 +96,7 @@ python3 data_generator/generate_data.py --range 2d --max-turbines 10 --output /s
 - `docs/data_quality_examples.md`: the measured data issues in the seed telemetry, with example rows. It is the specification for what the generator injects.
 - `docs/data_model.md`: the database schema and the reasoning behind it.
 - `docs/ui_design_options.md`: the three UI options considered, with screenshots, and the decision. `docs/ui_implementation_plan.md`: the build plan that follows from it.
-- `docs/project_log.md`: see the first section.
+- `docs/project_log.md`: how the project was built, phase by phase: decisions, assumptions, AI usage, and what would come next. `docs/design_overview.md` and `docs/ai_usage_summary.md` are the short written deliverables.
 
 ## How the generator works
 

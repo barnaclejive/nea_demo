@@ -16,7 +16,7 @@ How this project was built: the key decisions, the assumptions behind them, and 
 | 6. Loading, rollups, anomaly detection | Done | 16.2 million readings loaded; detection scored |
 | 7. API, pages and packaging, built by parallel agents | Done | `docs/api_contract.md`, 5 pages (`docs/screenshots/`), Docker setup, README |
 | 8. Help text in the UI | Done | "i" markers on every page |
-| 9. Design overview and AI usage summary | Next | |
+| 9. Design overview and AI usage summary | Done | `docs/design_overview.md`, `docs/ai_usage_summary.md` |
 
 ## Phase 1: Understand the data
 
@@ -53,7 +53,7 @@ How this project was built: the key decisions, the assumptions behind them, and 
 **My decisions**
 
 - **A separate API service behind the website**, so other clients (mobile, CLI) can be added later without duplicating logic. The cost is two services and an extra hop for a project with one UI today.
-- **Keep authentication simple, because it isn't the point and time is short.** Website: login form, users and roles (ADMIN, OPERATOR, VIEWER) hard-coded in config. API: an API key the website holds. The AI recommended putting users in MySQL behind the API and I said no. For real, this would be a federated identity provider.
+- **Keep authentication simple, because it isn't the point and time is short.** Website: login form, users and roles (ADMIN, OPERATOR, VIEWER) hard-coded in config. API: an API key the website holds. The AI recommended putting users in MySQL behind the API and I said no. For real, this would plug into whatever security and authentication mechanism is already in place or required.
 - **Only the API holds database credentials.**
 - **Ports 9300 to 9302 and MySQL in Docker**, so it runs on my work laptop without fighting the services already on it.
 
@@ -61,7 +61,7 @@ How this project was built: the key decisions, the assumptions behind them, and 
 
 ## Phase 4: UI design investigation
 
-**What I asked for:** several UI options on Claude's design canvas, given the brief's five goals plus my own: built for technical ops users, modelled on established monitoring tools, not a generic "AI-generated" look, and with controls that keep it fast as data grows (time ranges, paging, streaming).
+**What I asked for:** several UI options on Claude's design canvas, given the brief's five goals plus my own: built for technical ops users, modelled on established monitoring tools, and with controls that keep it fast as data grows (time ranges, paging, streaming).
 
 **What came out of it:** three directions in a few minutes, before any feature code existed. Screenshots are in `docs/ui_design_options.md`.
 
@@ -186,36 +186,4 @@ Stuff I chose not to do, or would want to ask someone about first. These are del
 - **A real map for farms and turbines.** The overview plots farms as points on a plain longitude and latitude grid, and individual turbines aren't on a map at all, even though we have a location for each one. In a real app I'd overlay both on an actual map you can pan and zoom: farms when zoomed out, then the turbines inside a farm as you zoom in, so you can see where things sit relative to each other and to the terrain around them.
 - **Importing data through the website.** Designed (phase 4), cut for time.
 - **Smarter anomaly detection** than fixed thresholds: per-turbine baselines or a learned model (phase 6).
-- **Real authentication:** a federated identity provider, with the user's identity passed through to the API (phase 3).
-
-## AI usage: what worked, what didn't
-
-**Where it helped most**
-
-- Profiling the data and turning the findings into a spec.
-- Raising decisions I hadn't thought to specify: fleet size, overwrite safety, where users live, a port conflict it found by looking at the machine.
-- Producing comparable design options fast, using the project's real data.
-- Flagging the MySQL scalability risk.
-- Splitting work across parallel agents once there was a contract to build against.
-
-**Where my judgment was needed**
-
-- Overriding the recommended user storage to keep authentication simple.
-- Choosing JPA over the JDBC and Flyway it built first.
-- Staying on MySQL, knowingly, to protect the time budget.
-- Setting the worst-case framing for data quality.
-- Choosing the UI direction, and cutting the import feature.
-
-**Mistakes and limits I saw**
-
-- The first `CLAUDE.md` said the zero-output anomaly happened in wind of "5.9 m/s or higher"; it was 15.8 m/s. A summary statistic got applied to one event.
-- The first home page showed an internal `FACTOR_PASSWORD` badge next to the user's role. The live run caught it; the tests didn't.
-- The first design mock-ups had a clipped column and overlapping labels, which nobody saw until they were rendered.
-- The first rollup queries were correct but got slower as data grew (phase 6). Found by timing the real load, not by tests.
-- Parallel agents each did their own part well and still left gaps between them (phase 7). Someone has to own integration.
-- I haven't reviewed the generator or application code line by line yet.
-
-## Open items
-
-- **Next:** write the design overview and the AI usage summary from this log.
-- Review the generated code; check the IntelliJ modules and run configurations work.
+- **Real authentication:** replace the hard-coded users and API key with whatever existing security and authentication mechanism is required or available (phase 3).
