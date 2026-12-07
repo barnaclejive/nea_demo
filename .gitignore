@@ -13,3 +13,9 @@ out/
 # The folder itself is kept via .gitkeep.
 data/*
 !data/.gitkeep
+
+# Eclipse / Java language server metadata
+.project
+.classpath
+.settings/
+.factorypath

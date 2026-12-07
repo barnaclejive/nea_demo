@@ -11,7 +11,7 @@ This is a deliberate, recognised tradeoff, not an oversight.
 - **For a production-grade system I would use a time-series store for the raw readings.** For this exercise I stayed with MySQL: I know it well, and learning and debugging an unfamiliar product inside a 2–3 hour budget was a risk to finishing at all.
 - The design limits the cost of that choice. Screens read small rollup tables, not raw readings, so the raw store can be replaced later without changing the API or the UI (see "How it would evolve").
 
-Status: farms and turbines are loaded. The telemetry tables exist but are empty until the loader is built (next step). I have reviewed and accepted the model; the decisions below marked "AI-proposed" originated with the AI.
+Status: fully loaded with six months of data for 316 turbines (16.2 million readings, about 960 MB; all rollups together under 200 MB). I have reviewed and accepted the model; the decisions below marked "AI-proposed" originated with the AI.
 
 ## Tables
 
@@ -30,9 +30,9 @@ import_file                             one row per telemetry file loaded
 | `farm`, `turbine` | 10, 316 | Reference data. `turbine` carries rated power. |
 | `reading` | 16.2 million | Every reading as received. Source of truth; everything below can be rebuilt from it. |
 | `turbine_latest` | 316 | "What is each turbine doing now, and which are late or silent." |
-| `turbine_hourly`, `turbine_daily` | about 1.4 million, 58,000 | Charts over ranges too long for raw readings. |
-| `farm_hourly`, `farm_daily` | about 44,000, 1,840 | Fleet overview and farm comparison. |
-| `anomaly` | about 43,000 at worst-case data quality | One row per anomaly event. |
+| `turbine_hourly`, `turbine_daily` | 1.4 million, 58,000 | Charts over ranges too long for raw readings. |
+| `farm_hourly`, `farm_daily` | 44,000, 1,840 | Fleet overview and farm comparison. |
+| `anomaly` | 21,500 in the six-month dataset | One row per anomaly event. |
 | `import_file` | 184 | Load tracking and resume. |
 
 ## Key decisions
@@ -50,6 +50,8 @@ import_file                             one row per telemetry file loaded
 - Missing readings do not distort capacity factor, because the rated-power sum only counts readings that arrived.
 
 **3. Late data is handled by recalculating, not adjusting.** When readings arrive for an hour, that hour's rollup is recomputed from the raw readings and replaced. The result is the same whether data arrives on time, late, in any order, or twice.
+
+- A lesson from loading: `reading` has no index on time alone, so every query on it must name the turbines as well as the time range. An equivalent-looking join made MySQL read each turbine's entire history, and loading slowed with every file until it was rewritten.
 
 **4. Internal numeric ids, external codes (AI-proposed).** Tables join on small integer ids; the API and the files use the codes (`FARM01`, `TURB014`). With tens of millions of readings, a 4-byte key instead of a text code makes the largest table and its index noticeably smaller. Cost: a lookup from code to id when loading.
 
@@ -70,6 +72,20 @@ import_file                             one row per telemetry file loaded
 - **No table partitioning.** Partitioning `reading` by month would make dropping or archiving old data instant and help fleet-wide scans by time. Hibernate cannot declare partitions, and at this size the rollups already keep queries fast. If the data stayed in MySQL, this would be the first change as the fleet grows.
 - **No user tables.** Website logins are in configuration by design.
 - **No upload batches.** Importing through the website was dropped to save time; `import_file` tracks files loaded at startup.
+
+## Open question: should there be a turbine model?
+
+The brief allows changing the data model, and I did once: `rated_power_kw` was added to each turbine, because capacity factor cannot be calculated without it.
+
+With more time, or more information from NEA, I would ask whether rated power belongs on the turbine at all. In a real fleet it is a property of the turbine's **model** (manufacturer and type), and many turbines share one model. A `turbine_model` table, with each turbine pointing to its model, would hold:
+
+- rated power, cut-in, rated and cut-out wind speeds;
+- the manufacturer's power curve, replacing the single curve this solution applies to every turbine;
+- normal operating limits (gearbox temperature, pitch range), so anomaly thresholds are per model, not global.
+
+What it would add for Operations: comparing turbines of the same model across farms, spotting a fault that affects one model fleet-wide, and telling an underperforming farm from a farm that simply has older machines. Model would become another way to filter and group the screens, alongside farm.
+
+I did not build it because the seed data gives no model information, so anything I added would be invented. It is a question for the data owners first.
 
 ## How it would evolve for a much larger fleet
 

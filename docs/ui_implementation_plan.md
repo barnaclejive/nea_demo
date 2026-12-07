@@ -19,6 +19,7 @@ Items marked **(proposed)** are AI suggestions not yet confirmed. The data model
 | `/` | Fleet overview: summary strip, farm map, capacity-factor ranking, anomalies table | B | all |
 | `/farms` | Farm comparison table (borrowed from Option A) | B shell | all |
 | `/farms/{farmId}` | One farm: summary and a paged turbine table | B shell | all |
+| `/turbines` | Turbines landing page: the fleet tree to pick a turbine from, nothing selected yet | C inside B shell | all |
 | `/turbines/{turbineId}` | Turbine drill-down: fleet tree, three stacked charts, readings table | C inside B shell | all |
 | `/anomalies` | Full anomalies table with filters | B | all |
 
@@ -84,16 +85,17 @@ Load speed is not a goal for the demo. If loading six months is slow, that is re
 Each step ends with something demonstrable. Steps 1 to 5 are the core for the interview; later steps are documented as next steps if time runs out.
 
 1. **Data model** (done): schema and reference data. See `data_model.md`.
-2. **Telemetry loading:** load readings at startup, build rollups, detect anomalies and score detection against the generator's labels. Nothing else can show real data until this works.
-3. **Shell:** restyle the existing layout to Option B (top navigation, filter bar, time range in the URL).
-4. **Fleet overview:** summary strip, capacity-factor ranking, farm map, anomalies table with paging.
-5. **Turbine drill-down:** charts with gap and anomaly shading, readings table with "Load older", CSV export, fleet tree.
-6. **Anomalies page** and **farm pages**.
+2. **Telemetry loading** (done): readings loaded at startup, rollups built, anomalies detected and scored against the generator's labels.
+3. **Shell** (done): restyle the existing layout to Option B (top navigation, filter bar, time range in the URL).
+4. **Fleet overview** (done): summary strip, capacity-factor ranking, farm map, anomalies table with paging.
+5. **Turbine drill-down** (done): charts with gap and anomaly shading, readings table with "Load older", CSV export, fleet tree.
+6. **Anomalies page** and **farm pages** (done).
+
+Steps 3 to 6 were built by AI agents working in parallel against `api_contract.md`; screenshots of the result are in `screenshots/`.
 7. Deferred: website data import, trends page, auto-refresh, compare view, acknowledging anomalies.
 
 ## 8. Open questions
 
-- Confirm ECharts and the system font stack.
-- Anomaly detection rules and thresholds (for example, the gearbox limit shown as 100 °C in the mock-up is a placeholder).
-- How "expected" output is calculated (a power curve per turbine model, or learned from history).
+- ECharts (6.1, from a WebJar) and the system font stack were used as proposed; I have not reviewed that choice.
+- Anomaly thresholds are now set in `AnomalyDetector` (gearbox 105 °C, pitch 20°, zero output at 6 m/s wind or more); the UI should show these, not the mock-up's placeholders.
 - Whether OPERATOR can acknowledge or close anomalies, or only ADMIN.

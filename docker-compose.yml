@@ -1,15 +1,23 @@
-# Local MySQL for api-service.
-#   start:  docker compose up -d
-#   stop:   docker compose down        (add -v to also delete the data)
+# Two ways to use this file (see README.md):
 #
-# MySQL listens on 3306 inside the container and is published on host port 9302,
-# so it cannot collide with a MySQL already running on the machine.
+#   docker compose up -d                        MySQL only. For development, with the API and
+#                                               website run from ./mvnw or an IDE.
+#   docker compose --profile app up --build     MySQL, the API and the website, all in Docker.
+#
+#   stop:   docker compose --profile app down   (add -v to also delete the database)
+#
+# Host ports are 9300 (website), 9301 (API) and 9302 (MySQL), chosen so they do not collide
+# with other software. Change them with WEB_PORT, API_PORT and DB_PORT. Every ${NAME:-default}
+# below can be set in the shell or in a .env file next to this file; the defaults are
+# development values and work as they are.
 name: nea-demo
 
 services:
+  # Stock MySQL image. On first start (empty volume) it creates the database and the
+  # application user from the MYSQL_* variables. The API creates the tables.
   mysql:
     image: mysql:8.4
-    container_name: nea-demo-mysql
+    container_name: ${COMPOSE_PROJECT_NAME}-mysql
     ports:
       - "${DB_PORT:-9302}:3306"
     environment:
@@ -24,6 +32,81 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  # REST API. Inside the Docker network it reaches MySQL as mysql:3306.
+  api-service:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        MODULE: api-service
+        PORT: "9301"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-9301}:9301"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-nea_demo}
+      DB_USER: ${DB_USER:-nea_app}
+      DB_PASSWORD: ${DB_PASSWORD:-nea_dev_password}
+      WEB_UI_API_KEY: ${WEB_UI_API_KEY:-dev-web-ui-api-key}
+    volumes:
+      - ./data:/data:ro
+    # Loads ./data at startup if it holds generated data (farms.csv present); otherwise starts
+    # with whatever is already in the database. Files already loaded are skipped.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ -f /data/farms.csv ]; then export DATA_LOAD_DIR=/data; fi
+        exec java -jar /app/app.jar
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9301/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 60s
+
+  # Website. Inside the Docker network it reaches the API as api-service:9301.
+  web-ui:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        MODULE: web-ui
+        PORT: "9300"
+    depends_on:
+      api-service:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-9300}:9300"
+    environment:
+      API_BASE_URL: http://api-service:9301
+      WEB_UI_API_KEY: ${WEB_UI_API_KEY:-dev-web-ui-api-key}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:-operator123}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:-viewer123}
+    healthcheck:
+      # The login page is the only page that needs no sign-in.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9300/login"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 60s
+
+  # Generates synthetic data into ./data without Python on the host:
+  #   docker compose run --rm generate-data --range 14d
+  generate-data:
+    profiles: [tools]
+    image: python:3-slim
+    working_dir: /work
+    volumes:
+      - ./data_generator:/work/data_generator:ro
+      - ./data:/work/data
+    entrypoint: ["python3", "data_generator/generate_data.py"]
 
 volumes:
   mysql-data:

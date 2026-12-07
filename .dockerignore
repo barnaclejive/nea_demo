@@ -1,0 +1,22 @@
+# Keeps the Docker build context small: only the Maven wrapper, the poms and the
+# two modules' sources are needed to build the images.
+.git
+.gitignore
+.idea
+.run
+*.iml
+out
+.DS_Store
+
+# Build output is produced inside the image.
+**/target
+
+# Generated data is mounted into the API container at run time, never baked into an image.
+data
+data_generator
+
+# Documentation and local tooling.
+docs
+*.md
+.claude
+docker-compose.yml
