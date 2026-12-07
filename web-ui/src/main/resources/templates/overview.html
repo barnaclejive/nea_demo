@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- The fleet overview (design Option B). Rendered by OverviewController; charts by output-trend.js and overview.js. -->
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Fleet overview')}"/>
+    <link rel="stylesheet" th:href="@{/css/fleet.css}">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="shell-container shell-main" th:with="q=${'?' + timeRange.query()}">
+    <h1 class="page-title">Fleet overview</h1>
+
+    <form th:replace="~{fragments/filterbar :: filterbar(~{})}"></form>
+
+    <section class="panel" th:if="${loadFailed}">
+        <div class="empty">
+            <span th:replace="~{fragments/status :: mark('CRITICAL')}"></span>
+            Fleet data could not be loaded from the API. Nothing is lost;
+            <a th:href="@{/} + ${q}">try again</a> in a moment, or see <a th:href="@{/status} + ${q}">system status</a>.
+        </div>
+    </section>
+
+    <th:block th:unless="${loadFailed}">
+        <section th:replace="~{fragments/statstrip :: statstrip(${stats})}"></section>
+
+        <section th:replace="~{fragments/chartpanel :: chartpanel('Fleet output vs expected from wind', 'fleetTrendChart', 220, ~{::#trendLegend}, ${help.OUTPUT_TREND})}">
+            <span id="trendLegend">
+                <span id="fleetTrendChartNote"></span>
+                <span class="legend-item"><span class="legend-line"></span>Actual</span>
+                <span class="legend-item"><span class="legend-line dashed" style="color: #55606e"></span>Expected</span>
+            </span>
+        </section>
+
+        <div class="panel-row">
+            <section class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">
+                        Farms by location
+                        <button th:replace="~{fragments/help :: help('Farms by location', ${help.FARM_MAP})}"></button>
+                    </h2>
+                    <div class="panel-note">
+                        Size = turbines · status in the last hour
+                        <button th:replace="~{fragments/help :: help('Status', ${help.STATUS})}"></button>
+                        <span class="legend-item"><span th:replace="~{fragments/status :: status('OK')}"></span></span>
+                        <span class="legend-item"><span th:replace="~{fragments/status :: status('WARNING')}"></span></span>
+                        <span class="legend-item"><span th:replace="~{fragments/status :: status('CRITICAL')}"></span></span>
+                    </div>
+                </div>
+                <div class="chart" id="farmMap" style="height: 340px" role="img"
+                     aria-label="Map of farms by longitude and latitude; the same farms are listed in the capacity factor panel"></div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">
+                        Capacity factor by farm
+                        <button th:replace="~{fragments/help :: help('Capacity factor', ${help.CAPACITY_FACTOR})}"></button>
+                    </h2>
+                    <div class="panel-note">
+                        <span class="legend-item"><span class="legend-box"></span>This range</span>
+                        <span class="legend-item"><span class="ranking-key"></span>Previous period
+                            <button th:replace="~{fragments/help :: help('Previous period', ${help.PREVIOUS_PERIOD_TICK})}"></button></span>
+                    </div>
+                </div>
+                <div class="empty" th:if="${#lists.isEmpty(ranking)}">No farms are loaded.</div>
+                <table class="ranking" th:unless="${#lists.isEmpty(ranking)}">
+                    <thead class="visually-hidden">
+                    <tr><th>Farm</th><th>Capacity factor, as a bar</th><th>Capacity factor</th><th>Change</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row : ${ranking}" th:with="f=${row.farm}">
+                        <td class="ranking-name">
+                            <span th:replace="~{fragments/status :: mark(${f.status})}"></span>
+                            <a th:href="@{/farms/{code}(code=${f.code})} + ${q}" th:text="${f.name}">Great Divide</a>
+                        </td>
+                        <td class="ranking-bar">
+                            <div class="ranking-track">
+                                <div class="ranking-fill" th:if="${row.barPercent != null}"
+                                     th:style="'width: ' + ${row.barPercent} + '%'"></div>
+                                <div class="ranking-marker" th:if="${row.previousPercent != null}"
+                                     th:style="'left: ' + ${row.previousPercent} + '%'"
+                                     th:title="'Previous period: ' + ${@fmt.percent(f.previousCapacityFactor, 1)} + '%'"></div>
+                            </div>
+                        </td>
+                        <td class="num" th:text="${f.current.capacityFactor == null} ? '–' : ${@fmt.percent(f.current.capacityFactor, 1)} + '%'">73.0%</td>
+                        <td class="num text-muted-2"
+                            th:text="${@fmt.changePoints(f.current.capacityFactor, f.previousCapacityFactor)} ?: '–'">+2.0 pts</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Recent anomalies</h2>
+                <div class="panel-note">
+                    <span th:if="${!#lists.isEmpty(anomalies)}">
+                        Newest <span class="mono" th:text="${#lists.size(anomalies)}">10</span><th:block
+                            th:if="${anomalyCount != null}"> of <span class="mono" th:text="${@fmt.number(anomalyCount, 0)}">234</span></th:block>
+                        in range ·
+                    </span>
+                    <a th:href="@{/anomalies} + ${q}">View all</a>
+                </div>
+            </div>
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Started (UTC)</th>
+                        <th>Severity <button th:replace="~{fragments/help :: help('Severity', ${help.SEVERITY})}"></button></th>
+                        <th>Type <button th:replace="~{fragments/help :: help('Anomaly types', ${help.anomalyTypes(fleetStatus.thresholds)})}"></button></th>
+                        <th>Turbine</th><th>Farm</th><th>Detail</th>
+                        <th class="num">Duration <button th:replace="~{fragments/help :: help('Duration', ${help.ANOMALY_DURATION})}"></button></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(anomalies)}">
+                        <td colspan="7" class="empty">No anomalies started in this range.</td>
+                    </tr>
+                    <tr th:each="a : ${anomalies}">
+                        <td class="mono" th:text="${@fmt.dateTime(a.startedAt)}">2026-12-06 20:10</td>
+                        <td><span th:replace="~{fragments/status :: severity(${a.severity})}"></span></td>
+                        <td th:text="${a.typeLabel()}">Gearbox overheating</td>
+                        <td><a class="mono" th:href="@{/turbines/{code}(code=${a.turbineCode})} + ${q}" th:text="${a.turbineCode}">TURB014</a></td>
+                        <td><a th:href="@{/farms/{code}(code=${a.farmCode})} + ${q}" th:text="${a.farmName}">Prairie Ridge</a></td>
+                        <td th:text="${a.description} ?: '–'">Gearbox at 126.5 °C (limit 105 °C)</td>
+                        <td class="num" th:text="${a.durationMinutes == null} ? '–' : ${a.durationMinutes} + ' min'">15 min</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </th:block>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:unless="${loadFailed}">
+    <script th:src="@{/js/output-trend.js}"></script>
+    <script th:src="@{/js/overview.js}"></script>
+</th:block>
+</body>
+</html>

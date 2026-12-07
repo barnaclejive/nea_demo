@@ -15,6 +15,7 @@ import java.time.Instant;
 
 import com.neademo.web.api.ApiClient;
 import com.neademo.web.api.ApiStatus;
+import com.neademo.web.api.FleetStatus;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,23 +63,41 @@ class WebSecurityTest {
     }
 
     @Test
-    void homeShowsUserAndApiStatusWhenSignedIn() throws Exception {
-        when(api.status()).thenReturn(new ApiStatus(true, "api-service", Instant.now(), "web-ui",
-                new ApiStatus.Database(true, "MySQL", "8.4.0")));
-
+    void pagesShowTheSignedInUserAndRole() throws Exception {
         mvc.perform(get("/").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("admin")))
-                .andExpect(content().string(containsString("ADMIN")))
+                .andExpect(content().string(containsString(">ADMIN<")))
+                .andExpect(content().string(containsString("Sign out")));
+    }
+
+    @Test
+    void statusPageShowsApiAndDatabaseStatus() throws Exception {
+        when(api.status()).thenReturn(new ApiStatus(true, "api-service", Instant.now(), "web-ui",
+                new ApiStatus.Database(true, "MySQL", "8.4.0")));
+
+        mvc.perform(get("/status").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
                 .andExpect(content().string(containsString("MySQL 8.4.0")));
     }
 
     @Test
-    void homeStillRendersWhenApiIsDown() throws Exception {
-        when(api.status()).thenReturn(ApiStatus.unreachable());
+    void statusPageRedirectsToLoginWhenSignedOut() throws Exception {
+        mvc.perform(get("/status"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+    }
 
-        mvc.perform(get("/").with(user("viewer").roles("VIEWER")))
+    @Test
+    void pagesStillRenderWhenApiIsDown() throws Exception {
+        when(api.status()).thenReturn(ApiStatus.unreachable());
+        when(api.fleetStatus()).thenReturn(FleetStatus.unavailable());
+
+        mvc.perform(get("/status").with(user("viewer").roles("VIEWER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Unreachable")));
+        mvc.perform(get("/").with(user("viewer").roles("VIEWER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("API unavailable")));
     }
 }

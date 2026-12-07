@@ -29,7 +29,7 @@ public class SecurityConfig {
     SecurityFilterChain webSecurity(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/webjars/**", "/css/**", "/favicon.ico", "/error").permitAll()
+                .requestMatchers("/webjars/**", "/css/**", "/js/**", "/favicon.ico", "/error").permitAll()
                 // .requestMatchers("/admin/**").hasRole(Roles.ADMIN)
                 .anyRequest().authenticated())
             .formLogin(login -> login

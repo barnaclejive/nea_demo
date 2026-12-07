@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  The fleet tree: every farm, expandable to its turbines, each with a status mark.
+  Used by the turbines landing page and the turbine drill-down. Filtering is in fleet-tree.js.
+
+  Usage: <aside th:replace="~{fragments/fleettree :: tree(${tree}, ${turbine.code}, ${turbine.farmCode})}"></aside>
+  Pass null for currentTurbine and currentFarm when no turbine is selected.
+-->
+<aside th:fragment="tree(farms, currentTurbine, currentFarm)" class="panel fleet-tree" aria-label="Fleet tree"
+       th:with="q='?' + ${timeRange.query()}">
+    <details id="fleetTree" open>
+        <summary class="tree-heading">
+            Fleet <span class="mono text-muted-2" th:text="${fleetStatus.turbineCount} + ' turbines'">316 turbines</span>
+            <button th:replace="~{fragments/help :: help('Status marks in the fleet tree', ${help.STATUS})}"></button>
+        </summary>
+        <div class="tree-body">
+            <input type="search" id="treeFilter" class="form-control form-control-sm"
+                   placeholder="Filter by turbine or farm…" aria-label="Filter the fleet tree">
+            <div class="empty" th:if="${#lists.isEmpty(farms)}">The fleet tree could not be loaded.</div>
+            <details class="tree-farm" th:each="f : ${farms}" th:open="${f.code == currentFarm}"
+                     th:data-name="${#strings.toLowerCase(f.name + ' ' + f.code)}">
+                <summary>
+                    <span th:replace="~{fragments/status :: mark(${f.status})}"></span>
+                    <span class="tree-name" th:text="${f.name}">Prairie Ridge</span>
+                    <span class="visually-hidden" th:text="${f.status}">OK</span>
+                    <span class="mono tree-meta" th:text="${#lists.size(f.turbines)}">36</span>
+                </summary>
+                <ul>
+                    <li><a class="tree-farm-link" th:href="@{/farms/{code}(code=${f.code})} + ${q}">Farm page →</a></li>
+                    <li th:each="t : ${f.turbines}" th:data-name="${#strings.toLowerCase(t.code)}">
+                        <a class="tree-turbine" th:href="@{/turbines/{code}(code=${t.code})} + ${q}"
+                           th:classappend="${t.code == currentTurbine} ? 'current'"
+                           th:aria-current="${t.code == currentTurbine} ? 'page'">
+                            <span th:replace="~{fragments/status :: mark(${t.status})}"></span>
+                            <span class="mono" th:text="${t.code}">TURB001</span>
+                            <span class="tree-meta" th:if="${t.status != 'OK'}"
+                                  th:text="${t.status == 'CRITICAL' ? 'Critical' : 'Warning'}">Warning</span>
+                            <span class="visually-hidden" th:if="${t.status == 'OK'}">OK</span>
+                        </a>
+                    </li>
+                </ul>
+            </details>
+            <div class="empty" id="treeNoMatch" hidden>No turbine or farm matches.</div>
+        </div>
+    </details>
+</aside>
+</body>
+</html>

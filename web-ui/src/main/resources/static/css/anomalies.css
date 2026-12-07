@@ -1,0 +1,33 @@
+/* Anomalies page only. Shared styles are in site.css. */
+
+/* The turbine-code box in the filter bar: as tall as the drop-downs beside it. */
+.turbine-filter {
+    width: 150px;
+    min-height: 34px;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.panel-title .panel-note {
+    margin-left: 8px;
+    font-weight: 400;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* The description is the one column allowed to take the remaining width. */
+.data-table td:last-child {
+    width: 40%;
+}
+
+.load-more {
+    margin-left: auto;
+}
+
+.load-message {
+    color: var(--critical);
+}

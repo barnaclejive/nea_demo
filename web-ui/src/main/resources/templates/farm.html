@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- One farm. Rendered by FarmController; the trend chart is drawn by farm.js. -->
+<head>
+    <th:block th:replace="~{fragments/layout :: head(${farm.name})}"/>
+    <link rel="stylesheet" th:href="@{/css/fleet.css}">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="shell-container shell-main" th:with="q=${'?' + timeRange.query()}" th:data-farm-code="${farm.code}">
+    <div>
+        <nav class="crumbs" aria-label="Breadcrumb">
+            <a th:href="@{/farms} + ${q}">Farms</a> <span aria-hidden="true">/</span>
+            <span th:text="${farm.name}">Prairie Ridge</span>
+        </nav>
+        <div class="title-line">
+            <h1 class="page-title" th:text="${farm.name}">Prairie Ridge</h1>
+            <span class="mono text-muted-2" th:text="${farm.code}">FARM01</span>
+            <span th:replace="~{fragments/status :: status(${farm.status})}"></span>
+            <span class="text-muted-2">
+                <span class="mono" th:text="${farm.turbineCount}">36</span> turbines<th:block th:if="${farm.ratedPowerKw != null}">
+                · <span class="mono" th:text="${@fmt.number(farm.ratedPowerKw / 1000, 1)}">126.0</span> MW rated</th:block>
+                · average wind <span class="mono" th:text="${@fmt.number(farm.current.avgWindMs, 1)}">11.9</span> m/s in range
+            </span>
+        </div>
+    </div>
+
+    <form th:replace="~{fragments/filterbar :: filterbar(~{})}"></form>
+
+    <section th:replace="~{fragments/statstrip :: statstrip(${stats})}"></section>
+
+    <section th:replace="~{fragments/chartpanel :: chartpanel('Farm output vs expected from wind', 'farmTrendChart', 220, ~{::#trendLegend}, ${help.OUTPUT_TREND})}">
+        <span id="trendLegend">
+            <span id="farmTrendChartNote"></span>
+            <span class="legend-item"><span class="legend-line"></span>Actual</span>
+            <span class="legend-item"><span class="legend-line dashed" style="color: #55606e"></span>Expected</span>
+        </span>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title">Turbines</h2>
+            <span class="panel-note">
+                Latest reading and current status · capacity factor, completeness and anomalies are for the selected range ·
+                <a th:href="@{/anomalies} + ${q} + '&amp;farm=' + ${farm.code}">Anomalies at this farm</a>
+            </span>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Status <button th:replace="~{fragments/help :: help('Status', ${help.STATUS})}"></button></th>
+                    <th>Turbine</th><th>Latest reading (UTC)</th>
+                    <th class="num">Power kW</th><th class="num">Wind m/s</th>
+                    <th class="num">Rotor rpm <button th:replace="~{fragments/help :: help('Rotor speed', ${help.ROTOR_SPEED})}"></button></th>
+                    <th class="num">Pitch ° <button th:replace="~{fragments/help :: help('Blade pitch', ${help.bladePitch(fleetStatus.thresholds)})}"></button></th>
+                    <th class="num">Gearbox °C <button th:replace="~{fragments/help :: help('Gearbox temperature', ${help.gearboxTemperature(fleetStatus.thresholds)})}"></button></th>
+                    <th class="num">Capacity factor <button th:replace="~{fragments/help :: help('Capacity factor', ${help.CAPACITY_FACTOR})}"></button></th>
+                    <th class="num">Completeness <button th:replace="~{fragments/help :: help('Completeness', ${help.COMPLETENESS})}"></button></th>
+                    <th class="num">Anomalies</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(turbines)}">
+                    <td colspan="11" class="empty">No turbines on this page.</td>
+                </tr>
+                <tr th:each="t : ${turbines}" th:with="r=${t.latest}">
+                    <td><span th:replace="~{fragments/status :: status(${t.status})}"></span></td>
+                    <td><a class="mono" th:href="@{/turbines/{code}(code=${t.code})} + ${q}" th:text="${t.code}">TURB014</a></td>
+                    <td th:if="${r == null}" class="text-muted-2">no readings</td>
+                    <td th:if="${r != null}">
+                        <span class="mono" th:text="${@fmt.dateTime(r.ts)}">2026-12-06 20:30</span>
+                        <span class="stale" th:if="${reportingSince != null and r.ts != null and r.ts.isBefore(reportingSince)}">
+                            <span th:replace="~{fragments/status :: mark('WARNING')}"></span> not reporting
+                        </span>
+                    </td>
+                    <td class="num" th:text="${@fmt.number(r?.powerKw, 0)}">2,118</td>
+                    <td class="num" th:text="${@fmt.number(r?.windMs, 1)}">7.7</td>
+                    <td class="num" th:text="${@fmt.number(r?.rotorRpm, 1)}">12.7</td>
+                    <td class="num" th:text="${@fmt.number(r?.pitchDeg, 1)}">4.1</td>
+                    <td class="num" th:text="${@fmt.number(r?.gearboxTempC, 1)}">82.1</td>
+                    <td class="num" th:text="${t.capacityFactor == null} ? '–' : ${@fmt.percent(t.capacityFactor, 1)} + '%'">83.5%</td>
+                    <td class="num" th:text="${t.completeness == null} ? '–' : ${@fmt.percent(t.completeness, 1)} + '%'">98.3%</td>
+                    <td class="num"><a th:href="@{/anomalies} + ${q} + '&amp;turbine=' + ${t.code}" th:text="${@fmt.number(t.anomalyCount, 0)}">0</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="panel-footer">
+            <nav th:replace="~{fragments/pager :: pager(${pageLabel}, ${prevUrl}, ${nextUrl})}"></nav>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/output-trend.js}"></script>
+<script th:src="@{/js/farm.js}"></script>
+</body>
+</html>

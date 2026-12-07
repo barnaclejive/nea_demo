@@ -1,5 +1,654 @@
-/* Site-specific styles on top of Bootstrap. Keep this small. */
+/*
+ * Site styles on top of Bootstrap 5.3: the light "workbench" look (design Option B).
+ * Shared by every page. A page's own styles go in its own file (css/<page>.css), not here.
+ *
+ * Contents: 1 colors and type · 2 shell (top bar, main, footer) · 3 filter bar ·
+ *           4 panels · 5 summary strip · 6 tables · 7 status and severity ·
+ *           8 charts and legends · 9 pager · 10 login · 11 help markers
+ */
+
+/* ---------- 1. Colors and type ---------- */
+
+:root {
+    --page: #f5f6f8;
+    --surface: #ffffff;
+    --surface-alt: #fafbfc;        /* table headings */
+    --border: #dde1e7;             /* panel outlines */
+    --border-soft: #eceff3;        /* lines inside a panel */
+    --border-control: #c9cfd8;     /* buttons and inputs */
+    --text: #18202b;
+    --muted: #55606e;
+    --accent: #1558c0;
+    --accent-dark: #0d3f8f;
+    --accent-soft: #eaf1fd;
+    --ok: #1a7f5a;
+    --ok-soft: #e3f3ec;
+    --warning: #b26a00;
+    --warning-soft: #fcf0d9;
+    --critical: #c62f3a;
+    --critical-soft: #fbe6e8;
+
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+    /* Bootstrap picks these up. The font stays Bootstrap's system stack: no hosted fonts. */
+    --bs-body-bg: var(--page);
+    --bs-body-color: var(--text);
+    --bs-body-font-size: 0.8125rem; /* 13px: dense, as in the design */
+    --bs-border-color: var(--border);
+    --bs-secondary-color: var(--muted);
+    --bs-link-color: var(--accent);
+    --bs-link-color-rgb: 21, 88, 192;
+    --bs-link-hover-color: var(--accent-dark);
+    --bs-link-hover-color-rgb: 13, 63, 143;
+    --bs-font-monospace: var(--font-mono);
+}
+
+a {
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* Figures: monospace with equal-width digits, so columns of numbers line up. */
+.mono, .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.75rem;
+}
+
+.text-muted-2 {
+    color: var(--muted);
+}
+
+.page-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+/* Controls: Bootstrap's buttons and inputs, sized and colored for this site. */
+.btn, .form-control, .form-select {
+    font-size: 0.8125rem;
+    border-radius: 6px;
+}
+
+.btn-sm, .form-control-sm {
+    font-size: 0.75rem;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--accent);
+    --bs-btn-border-color: var(--accent);
+    --bs-btn-hover-bg: var(--accent-dark);
+    --bs-btn-hover-border-color: var(--accent-dark);
+    --bs-btn-active-bg: var(--accent-dark);
+    --bs-btn-active-border-color: var(--accent-dark);
+}
+
+/* The standard white button; "active" marks the chosen one in a group. */
+.btn-control {
+    --bs-btn-color: var(--text);
+    --bs-btn-bg: var(--surface);
+    --bs-btn-border-color: var(--border-control);
+    --bs-btn-hover-color: var(--text);
+    --bs-btn-hover-bg: var(--page);
+    --bs-btn-hover-border-color: var(--border-control);
+    --bs-btn-active-color: var(--accent-dark);
+    --bs-btn-active-bg: var(--accent-soft);
+    --bs-btn-active-border-color: var(--accent);
+    --bs-btn-disabled-color: #8a94a1;
+    --bs-btn-disabled-bg: var(--page);
+    --bs-btn-disabled-border-color: var(--border);
+}
+
+.btn-control.active {
+    font-weight: 600;
+    z-index: 1; /* keeps the accent border whole inside a button group */
+}
+
+.form-control, .form-select {
+    background-color: var(--surface);
+    border-color: var(--border-control);
+    color: var(--text);
+}
+
+.form-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+}
+
+/* ---------- 2. Shell ---------- */
+
+.shell-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
+}
+
+.topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 28px;
+}
+
+.topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.topbar-brand:hover {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.topbar-brand svg {
+    color: var(--accent);
+}
+
+.topbar-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-right: auto;
+}
+
+.topbar-nav a {
+    padding: 15px 10px 13px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+}
+
+.topbar-nav a:hover {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.topbar-nav a.active {
+    color: var(--text);
+    font-weight: 500;
+    border-bottom-color: var(--accent);
+}
+
+.topbar-user {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 0;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.topbar-status {
+    color: var(--muted);
+}
+
+.topbar-status.active {
+    color: var(--text);
+    font-weight: 500;
+}
+
+.role-badge {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    padding: 1px 6px;
+    margin-left: 4px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--page);
+    color: var(--muted);
+}
+
+/* The page body: a column of panels with even gaps. */
+.shell-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 18px;
+    padding-bottom: 32px;
+}
+
+/* Two or more panels side by side that wrap on narrow screens: <div class="panel-row">. */
+.panel-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.panel-row > * {
+    flex: 1 1 480px;
+    min-width: 0;
+}
+
+.shell-footer {
+    padding: 0 0 20px;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+/* ---------- 3. Filter bar ---------- */
+
+.filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.filterbar .btn, .filter-select {
+    min-height: 34px;
+}
+
+.filterbar .btn-group > .btn {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding-left: 11px;
+    padding-right: 11px;
+}
+
+.filterbar .btn-group > .btn-group > .btn {
+    font-family: inherit;
+    font-size: 0.8125rem;
+}
+
+.custom-range {
+    padding: 12px;
+    min-width: 230px;
+    font-size: 0.8125rem;
+    border-color: var(--border);
+    box-shadow: 0 6px 18px rgba(24, 32, 43, 0.10);
+}
+
+.range-text strong {
+    font-weight: 500;
+    margin-right: 6px;
+}
+
+.range-text .mono {
+    color: var(--muted);
+}
+
+/* A drop-down in the filter bar's slot; as wide as its content. */
+.filter-select {
+    width: auto;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.data-line {
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.data-line .value {
+    color: var(--text);
+}
+
+/* ---------- 4. Panels ---------- */
+
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-width: 0;
+}
+
+.panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.panel-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.panel-note {
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.panel-body {
+    padding: 14px 16px;
+}
+
+.panel-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+/* A panel that only carries a message (an error, "nothing found"). */
+.message-panel {
+    padding: 24px;
+    max-width: 640px;
+}
+
+.message-panel p {
+    margin: 10px 0;
+    color: var(--muted);
+}
+
+/* ---------- 5. Summary strip ---------- */
+
+.statstrip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden; /* hides the last cell's divider */
+}
+
+.stat {
+    padding: 14px 18px;
+    /* A divider drawn as a shadow, so wrapped rows get one between them too. */
+    box-shadow: 1px 0 0 var(--border-soft), 0 1px 0 var(--border-soft);
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.stat-value {
+    margin-top: 4px;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-unit {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.stat-note {
+    margin-top: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+/* A cell holding a line of text instead of a big figure (status page). */
+.stat-line {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+/* ---------- 6. Tables ---------- */
+
+/* Wrap a wide table in this so it scrolls sideways inside its panel. */
+.table-scroll {
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    padding: 8px 14px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--muted);
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+}
+
+.data-table td {
+    padding: 8px 14px;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+/* The outer cells line up with the panel heading above them. */
+.data-table th:first-child, .data-table td:first-child {
+    padding-left: 16px;
+}
+
+.data-table th:last-child, .data-table td:last-child {
+    padding-right: 16px;
+}
+
+.data-table tbody tr:hover td {
+    background: var(--surface-alt);
+}
+
+.data-table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+/* Row headings in a two-column "name: value" table. */
+.data-table tbody th {
+    width: 220px;
+    background: none;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+/* Numeric column: right-aligned. Put it on the th and the td. */
+.data-table .num {
+    text-align: right;
+}
+
+.data-table th.num {
+    font-family: inherit;
+}
+
+/* "Nothing to show" row or block. */
+.empty {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* ---------- 7. Status and severity ---------- */
+
+.status-mark {
+    flex: none;
+    vertical-align: -1px;
+    fill: currentColor;
+    color: var(--muted);
+}
+
+.status-ok, .status-mark.status-ok { color: var(--ok); }
+.status-warning, .status-mark.status-warning { color: var(--warning); }
+.status-critical, .status-mark.status-critical { color: var(--critical); }
+.status-unknown, .status-mark.status-unknown { color: var(--muted); }
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* The shape carries the color; the label stays in the text color, which reads better. */
+.status > span {
+    color: var(--text);
+}
+
+.severity {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--muted);
+    background: var(--border-soft);
+}
+
+.severity .status-mark {
+    width: 8px;
+    height: 8px;
+}
+
+.severity-ok, .severity-ok .status-mark { color: var(--ok); }
+.severity-ok { background: var(--ok-soft); }
+.severity-warning, .severity-warning .status-mark { color: #8a5200; }
+.severity-warning { background: var(--warning-soft); }
+.severity-critical, .severity-critical .status-mark { color: #a82530; }
+.severity-critical { background: var(--critical-soft); }
+
+/* ---------- 8. Charts and legends ---------- */
+
+.chart {
+    width: 100%;
+}
+
+/* Text shown in place of a chart: loading, no data, or an error (App.showMessage). */
+.chart-message {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 16px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 14px;
+    white-space: nowrap;
+}
+
+/* Legend keys. Set the color inline: <span class="legend-line" style="color: #b26a00"></span> */
+.legend-line {
+    width: 16px;
+    border-top: 2px solid currentColor;
+    color: var(--accent);
+}
+
+.legend-line.dashed {
+    border-top-style: dashed;
+}
+
+.legend-box {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: currentColor;
+    color: var(--accent);
+}
+
+/* ---------- 9. Pager ---------- */
+
+.pager {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.pager-label {
+    margin-right: 4px;
+    color: var(--muted);
+}
+
+/* ---------- 10. Login ---------- */
+
+.login-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+}
 
 .login-card {
-    max-width: 24rem;
+    width: 100%;
+    max-width: 22rem;
+    padding: 28px;
+}
+
+/* ---------- 11. Help markers ---------- */
+
+/*
+ * The small "i" after a label (fragments/help.html). Quiet until hovered or focused, so a
+ * dense table stays calm. Its explanation is a Bootstrap tooltip, started in app.js.
+ */
+.help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    margin-left: 2px;
+    padding: 0;
+    border: 1px solid var(--border-control);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 10px;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1;
+    vertical-align: 1px;
+    cursor: help;
+    user-select: none;
+}
+
+.help:hover, .help:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+}
+
+.help:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+/* The explanation: wider than Bootstrap's default and left-aligned, since it holds sentences. */
+.help-tip {
+    --bs-tooltip-max-width: 300px;
+    --bs-tooltip-padding-x: 10px;
+    --bs-tooltip-padding-y: 8px;
+    --bs-tooltip-font-size: 0.75rem;
+    --bs-tooltip-bg: var(--text);
+    --bs-tooltip-opacity: 1;
+}
+
+.help-tip .tooltip-inner {
+    text-align: left;
+    line-height: 1.45;
 }

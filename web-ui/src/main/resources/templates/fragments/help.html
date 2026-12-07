@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  A help marker: a small "i" that shows a short explanation on hover, keyboard focus or tap.
+    topic: what is explained, for the accessible name: 'Capacity factor' reads as "Help: Capacity factor"
+    text:  the explanation, from com.neademo.web.shell.HelpText (in every page's model as "help").
+           Null renders nothing.
+  Usage, right after the label it explains:
+      Capacity factor <button th:replace="~{fragments/help :: help('Capacity factor', ${help.CAPACITY_FACTOR})}"></button>
+
+  It is a real button, so it takes keyboard focus. app.js turns data-bs-title into a Bootstrap
+  tooltip (one delegated listener, so markers added later by JavaScript work too), and
+  App.helpHtml(topic, text) builds the same markup for rows made in JavaScript.
+-->
+<button th:fragment="help(topic, text)" th:if="${text != null}" type="button" class="help"
+        th:aria-label="'Help: ' + ${topic}" th:data-bs-title="${text}">i</button>
+
+</body>
+</html>

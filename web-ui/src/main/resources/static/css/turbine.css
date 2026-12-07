@@ -1,0 +1,338 @@
+/*
+ * Turbine drill-down only (design Option C's body inside the shell). Shared styles are in site.css.
+ * Contents: 1 two-column layout · 2 fleet tree · 3 header · 4 charts · 5 tables and flags
+ */
+
+:root {
+    /* The two series colors used in the two-axis charts; turbine.js uses the same (App.palette). */
+    --series-left: #1558c0;
+    --series-right: #7a52c7;
+}
+
+/* ---------- 1. Layout: tree on the left, content on the right ---------- */
+
+.explorer {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.explorer-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+/* Narrow screens: the tree sits above the content (turbine.js closes it there). */
+@media (max-width: 991px) {
+    .explorer {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- 2. Fleet tree ---------- */
+
+.fleet-tree {
+    position: sticky;
+    top: 12px;
+    background: var(--surface-alt);
+}
+
+.tree-heading {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 10px 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Disclosure arrows for the tree and its farms (the browser's own are hidden by display: flex). */
+.tree-heading, .tree-farm > summary {
+    list-style: none;
+}
+
+.tree-heading::-webkit-details-marker, .tree-farm > summary::-webkit-details-marker {
+    display: none;
+}
+
+.tree-heading::before, .tree-farm > summary::before {
+    content: "▸";
+    flex: none;
+    width: 8px;
+    font-size: 0.6875rem;
+    color: var(--muted);
+}
+
+details[open] > .tree-heading::before, .tree-farm[open] > summary::before {
+    content: "▾";
+}
+
+.tree-heading span {
+    margin-left: auto;
+}
+
+.tree-body {
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    padding: 0 6px 8px;
+}
+
+@media (max-width: 991px) {
+    .fleet-tree {
+        position: static;
+    }
+
+    .tree-body {
+        max-height: 320px;
+    }
+}
+
+#treeFilter {
+    margin: 0 0 6px;
+}
+
+.tree-farm > summary, .tree-turbine, .tree-farm-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    padding: 0 8px;
+    border-radius: 5px;
+    color: var(--text);
+}
+
+.tree-farm > summary {
+    cursor: pointer;
+}
+
+.tree-farm[open] > summary {
+    font-weight: 600;
+}
+
+.tree-farm > summary:hover, .tree-turbine:hover, .tree-farm-link:hover {
+    background: var(--border-soft);
+    text-decoration: none;
+}
+
+.tree-farm ul {
+    list-style: none;
+    margin: 0 0 4px;
+    padding: 0 0 0 16px;
+}
+
+.tree-farm-link {
+    font-size: 0.75rem;
+    color: var(--accent);
+}
+
+.tree-turbine.current {
+    background: var(--accent-soft);
+    font-weight: 600;
+}
+
+.tree-meta {
+    margin-left: auto;
+    font-size: 0.6875rem;
+    color: var(--muted);
+}
+
+/* ---------- 3. Header ---------- */
+
+.crumbs {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
+
+.turbine-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+}
+
+.turbine-header .page-title {
+    font-size: 1.25rem;
+}
+
+.latest-line {
+    margin-left: auto;
+    color: var(--muted);
+}
+
+.latest-line .value {
+    color: var(--text);
+}
+
+/* ---------- 4. Charts ---------- */
+
+.resolution {
+    margin-left: 8px;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--page);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text);
+}
+
+.resolution:empty {
+    display: none;
+}
+
+.chart-row + .chart-row {
+    border-top: 1px solid var(--border-soft);
+}
+
+.chart-row-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 0;
+    padding: 10px 16px 0;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.chart-row-head h3 {
+    margin: 0 4px 0 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.chart-row-head h3 span {
+    font-weight: 400;
+}
+
+.legend-line.dotted {
+    border-top-style: dotted;
+}
+
+/* Keys for the shaded bands: an anomaly has a solid outline, missing data a dashed one. */
+.band-key {
+    width: 14px;
+    height: 11px;
+}
+
+.band-anomaly {
+    background: var(--critical-soft);
+    border: 1px solid var(--critical);
+}
+
+.band-gap {
+    background: var(--border-soft);
+    border: 1px dashed var(--muted);
+}
+
+.zoom-hint {
+    margin-left: auto;
+}
+
+/* The tooltip turbine.js builds. */
+.tip-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
+
+.tip-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tip-row .tip-value {
+    margin-left: auto;
+    padding-left: 18px;
+    font-family: var(--font-mono);
+}
+
+.tip-key {
+    width: 10px;
+    border-top: 2px solid currentColor;
+}
+
+.tip-note {
+    margin-top: 4px;
+    max-width: 280px;
+    white-space: normal;
+    font-size: 11px;
+}
+
+/* ---------- 5. Tables and flags ---------- */
+
+.panel-title .panel-note {
+    margin-left: 8px;
+    font-weight: 400;
+}
+
+/* The readings table has ten columns: tighter cells keep it inside the panel. */
+.readings-table th, .readings-table td {
+    padding: 6px 10px;
+}
+
+.row-anomaly td {
+    background: #fdf3f4;
+}
+
+.row-gap td {
+    background: var(--page);
+    color: var(--muted);
+}
+
+td.late {
+    color: #8a5200;
+    font-weight: 600;
+}
+
+/* A word in a box: the meaning is in the text; the color only helps to scan. */
+.flag {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.flag + .flag {
+    margin-left: 4px;
+}
+
+.flag-late {
+    color: #8a5200;
+    background: var(--warning-soft);
+}
+
+.flag-anomaly {
+    color: #a82530;
+    background: var(--critical-soft);
+}
+
+.load-more {
+    margin-left: auto;
+}
+
+.load-message {
+    color: var(--critical);
+}
+
+/* The turbines landing page: shown until a turbine is chosen from the tree. */
+.turbine-placeholder {
+    padding: 48px 32px;
+    text-align: center;
+}
+.turbine-placeholder h2 {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+.turbine-placeholder p {
+    max-width: 52ch;
+    margin: 8px auto 0;
+}

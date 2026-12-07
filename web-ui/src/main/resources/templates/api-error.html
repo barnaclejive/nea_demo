@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Shown by ShellAdvice when a page lets an ApiException escape. -->
+<head>
+    <th:block th:replace="~{fragments/layout :: head(${notFound} ? 'Not found' : 'API unavailable')}"/>
+</head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="shell-container shell-main">
+    <section class="panel message-panel" th:if="${notFound}">
+        <h1 class="page-title">Not found</h1>
+        <p>There is no such farm or turbine. It may have been mistyped in the address.</p>
+        <a th:href="@{/} + '?' + ${timeRange.query()}">Back to the fleet overview</a>
+    </section>
+    <section class="panel message-panel" th:unless="${notFound}">
+        <h1 class="page-title">
+            <span th:replace="~{fragments/status :: mark('CRITICAL')}"></span> API unavailable
+        </h1>
+        <p>The website could not get this page's data from the API service. Nothing is lost; try again in a moment.</p>
+        <a th:href="${currentPath} + '?' + ${timeRange.query()}">Try again</a> ·
+        <a th:href="@{/status}">System status</a>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

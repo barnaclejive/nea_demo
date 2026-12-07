@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  The bar under the navigation: time range, page filters, and how current the data is.
+
+  Usage, without page filters:
+      <form th:replace="~{fragments/filterbar :: filterbar(~{})}"></form>
+  With page filters (any form controls; they are submitted together with the range):
+      <form th:replace="~{fragments/filterbar :: filterbar(~{::#pageFilters})}">
+          <th:block id="pageFilters"> ...controls... </th:block>
+      </form>
+
+  It is one GET form back to the current page. Of several "range" values the first counts,
+  and a clicked button is sent before the hidden field, so: a preset button selects that
+  preset; Apply sends range=custom, which makes from/to count; and a filter that submits
+  the form (data-autosubmit) keeps the current range. app.js leaves the redundant fields
+  out of the address to keep it short; without JavaScript it is longer but means the same.
+-->
+<form th:fragment="filterbar(filters)" class="filterbar" method="get" th:action="${currentPath}"
+      aria-label="Time range and filters">
+
+    <div class="btn-group" role="group" aria-label="Time range">
+        <button th:each="p : ${timeRange.presetNames()}" type="submit" name="range" th:value="${p}"
+                class="btn btn-control" th:classappend="${p == timeRange.preset} ? 'active'"
+                th:aria-pressed="${p == timeRange.preset}" th:text="${p}">24h</button>
+        <div class="btn-group" role="group">
+            <button type="button" class="btn btn-control dropdown-toggle"
+                    th:classappend="${timeRange.custom()} ? 'active'"
+                    data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Custom</button>
+            <div class="dropdown-menu custom-range">
+                <label class="form-label" for="rangeFrom">From (UTC)</label>
+                <input type="datetime-local" class="form-control form-control-sm" id="rangeFrom" name="from"
+                       step="300" th:value="${timeRange.fromInput()}">
+                <label class="form-label mt-2" for="rangeTo">To (UTC)</label>
+                <input type="datetime-local" class="form-control form-control-sm" id="rangeTo" name="to"
+                       step="300" th:value="${timeRange.toInput()}">
+                <button type="submit" name="range" value="custom" class="btn btn-primary btn-sm mt-3 w-100">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <span class="range-text">
+        <strong th:text="${timeRange.label}">Last 24 hours</strong>
+        <span class="mono" th:text="${timeRange.description()}">Dec 5 20:30 → Dec 6 20:30 UTC</span>
+    </span>
+
+    <th:block th:replace="${filters}"/>
+
+    <input type="hidden" name="range" th:value="${timeRange.preset}">
+
+    <!-- Data quality is always visible: how far the data runs and how many turbines report. -->
+    <div class="data-line" th:if="${fleetStatus != null and fleetStatus.hasData()}">
+        Data through <span class="mono value" th:text="${@fmt.shortDateTime(fleetStatus.dataThrough)} + ' UTC'">Dec 6 20:25 UTC</span>
+        ·
+        <span th:replace="~{fragments/status :: mark(${fleetStatus.reportingTurbines < fleetStatus.turbineCount ? 'WARNING' : 'OK'})}"></span>
+        <span class="mono value" th:text="${fleetStatus.reportingTurbines}">304</span> of
+        <span class="mono value" th:text="${fleetStatus.turbineCount}">316</span> turbines reporting
+        <button th:replace="~{fragments/help :: help('Data through and turbines reporting', ${help.DATA_THROUGH})}"></button>
+    </div>
+    <div class="data-line" th:if="${fleetStatus != null and fleetStatus.available and !fleetStatus.hasData()}">
+        <span th:replace="~{fragments/status :: mark('WARNING')}"></span> No telemetry loaded yet
+    </div>
+    <div class="data-line" th:if="${fleetStatus == null or !fleetStatus.available}">
+        <span th:replace="~{fragments/status :: mark('CRITICAL')}"></span>
+        <span class="value">API unavailable</span> · data cannot be shown; the range ends at the current time
+    </div>
+</form>
+
+<!--
+  A farm drop-down for the filter bar's slot. "farms" is any list whose items have code and
+  name; "selected" is the chosen farm code or null. Changing it submits the filter bar.
+  Usage: <select th:replace="~{fragments/filterbar :: farmselect(${farms}, ${farm})}"></select>
+-->
+<select th:fragment="farmselect(farms, selected)" name="farm" class="form-select filter-select"
+        aria-label="Farm" data-autosubmit>
+    <option value="" th:text="'Farm: All (' + ${#lists.size(farms)} + ')'">Farm: All</option>
+    <option th:each="f : ${farms}" th:value="${f.code}" th:selected="${f.code == selected}"
+            th:text="${f.name}">Farm name</option>
+</select>
+
+</body>
+</html>

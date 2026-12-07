@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Used by ShellPagesTest only: a page with a farm filter in the filter bar's slot. -->
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Sample')}"/>
+</head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="shell-container shell-main">
+    <form th:replace="~{fragments/filterbar :: filterbar(~{::#pageFilters})}">
+        <th:block id="pageFilters">
+            <select th:replace="~{fragments/filterbar :: farmselect(${farms}, 'FARM02')}"></select>
+        </th:block>
+    </form>
+    <p th:text="${seen}">seen</p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

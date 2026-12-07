@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Status')}"/>
+</head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="shell-container shell-main">
+    <h1 class="page-title">System status</h1>
+
+    <section class="statstrip" aria-label="Connectivity">
+        <div class="stat">
+            <div class="stat-label">Website</div>
+            <div class="stat-line"><span th:replace="~{fragments/status :: mark('OK')}"></span> Running</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">API service</div>
+            <div class="stat-line" th:if="${apiStatus.reachable}">
+                <span th:replace="~{fragments/status :: mark('OK')}"></span> Connected
+            </div>
+            <div class="stat-line" th:unless="${apiStatus.reachable}">
+                <span th:replace="~{fragments/status :: mark('CRITICAL')}"></span> Unreachable
+            </div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Database</div>
+            <div class="stat-line" th:if="${apiStatus.databaseConnected()}">
+                <span th:replace="~{fragments/status :: mark('OK')}"></span> Connected
+                <span class="stat-unit" th:text="${apiStatus.database.product} + ' ' + ${apiStatus.database.version}">MySQL</span>
+            </div>
+            <div class="stat-line" th:if="${apiStatus.reachable and !apiStatus.databaseConnected()}">
+                <span th:replace="~{fragments/status :: mark('CRITICAL')}"></span> Not connected
+            </div>
+            <div class="stat-line" th:unless="${apiStatus.reachable}">
+                <span th:replace="~{fragments/status :: mark('UNKNOWN')}"></span> Unknown
+                <span class="stat-unit">API is unreachable</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel" th:if="${fleetStatus.available}">
+        <div class="panel-header">
+            <h2 class="panel-title">Loaded data</h2>
+        </div>
+        <table class="data-table">
+            <tbody>
+            <tr><th scope="row">Data from</th><td class="mono" th:text="${@fmt.dateTime(fleetStatus.dataFrom)} + ' UTC'">–</td></tr>
+            <tr><th scope="row">Data through</th><td class="mono" th:text="${@fmt.dateTime(fleetStatus.dataThrough)} + ' UTC'">–</td></tr>
+            <tr><th scope="row">Farms</th><td class="mono" th:text="${fleetStatus.farmCount}">10</td></tr>
+            <tr><th scope="row">Turbines reporting</th>
+                <td class="mono" th:text="${fleetStatus.reportingTurbines} + ' of ' + ${fleetStatus.turbineCount}">304 of 316</td></tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

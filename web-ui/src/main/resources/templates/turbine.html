@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head(${turbine.code})}"/>
+    <link rel="stylesheet" th:href="@{/css/turbine.css}">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="shell-container shell-main" th:with="q='?' + ${timeRange.query()}">
+    <form th:replace="~{fragments/filterbar :: filterbar(~{})}"></form>
+
+    <!-- The data-* values are what turbine.js needs to draw the charts. -->
+    <div class="explorer" id="turbinePage" th:data-code="${turbine.code}" th:data-rated-kw="${turbine.ratedPowerKw}"
+         th:data-gearbox-limit="${fleetStatus.thresholds?.gearboxTempC}"
+         th:data-pitch-limit="${fleetStatus.thresholds?.pitchDeg}">
+
+        <aside th:replace="~{fragments/fleettree :: tree(${tree}, ${turbine.code}, ${turbine.farmCode})}"></aside>
+
+        <div class="explorer-main">
+            <div>
+                <nav class="crumbs" aria-label="Breadcrumb">
+                    <a th:href="@{/} + ${q}">Fleet</a> /
+                    <a th:href="@{/farms/{code}(code=${turbine.farmCode})} + ${q}" th:text="${turbine.farmName}">Prairie Ridge</a> /
+                    <span class="mono" th:text="${turbine.code}">TURB014</span>
+                </nav>
+                <div class="turbine-header">
+                    <h1 class="page-title mono" th:text="${turbine.code}">TURB014</h1>
+                    <span th:replace="~{fragments/status :: status(${turbine.status})}"></span>
+                    <span class="text-muted-2">
+                        <a th:href="@{/farms/{code}(code=${turbine.farmCode})} + ${q}" th:text="${turbine.farmName}">Prairie Ridge</a>
+                        · rated <span class="mono" th:text="${@fmt.number(turbine.ratedPowerKw, 0)} + ' kW'">3,500 kW</span>
+                    </span>
+                    <span class="latest-line" th:if="${turbine.latest != null}">
+                        Latest reading <span class="mono value" th:text="${@fmt.dateTime(turbine.latest.ts)} + ' UTC'">2026-12-06 20:25 UTC</span>
+                        <th:block th:if="${latestDelayMinutes != null}">
+                            · received <span class="mono value" th:text="${latestDelayMinutes} + ' min'">2 min</span> later
+                            <span class="flag flag-late" th:if="${latestLate}">Late</span>
+                            <button th:replace="~{fragments/help :: help('Delay', ${help.DELAY})}"></button>
+                        </th:block>
+                        <th:block th:unless="${reporting}">
+                            <span class="flag flag-late">Not reporting</span>
+                            <button th:replace="~{fragments/help :: help('Not reporting', ${help.REPORTING})}"></button>
+                        </th:block>
+                    </span>
+                    <span class="latest-line" th:if="${turbine.latest == null}">
+                        <span class="flag flag-late">No readings received yet</span>
+                    </span>
+                </div>
+            </div>
+
+            <section th:replace="~{fragments/statstrip :: statstrip(${latestStats})}"></section>
+
+            <!-- Three charts on one time axis, drawn by turbine.js from one call to /turbines/{code}/series. -->
+            <section class="panel" aria-label="Measurements over time">
+                <div class="panel-header">
+                    <h2 class="panel-title">
+                        Measurements <span class="resolution" id="resolutionLabel"></span>
+                        <button th:replace="~{fragments/help :: help('Chart resolution', ${help.RESOLUTION})}"></button>
+                    </h2>
+                    <div class="panel-note">
+                        <span class="legend-item"><span class="band-key band-anomaly"></span>Anomaly (named when there is room; see the tooltip)
+                            <button th:replace="~{fragments/help :: help('Anomaly bands', ${help.anomalyBand(fleetStatus.thresholds)})}"></button></span>
+                        <span class="legend-item"><span class="band-key band-gap"></span>No reading
+                            <button th:replace="~{fragments/help :: help('No reading', ${help.NO_READING})}"></button></span>
+                    </div>
+                </div>
+
+                <div class="chart-row">
+                    <div class="chart-row-head">
+                        <h3>Power output <span class="text-muted-2">kW</span></h3>
+                        <span class="legend-item"><span class="legend-line"></span>Actual</span>
+                        <span class="legend-item"><span class="legend-line dashed" style="color: var(--muted)"></span>Expected for the wind
+                            <button th:replace="~{fragments/help :: help('Expected power', ${help.EXPECTED_POWER})}"></button></span>
+                        <span class="legend-item"><span class="legend-line dotted" style="color: var(--muted)"></span>Rated
+                            <button th:replace="~{fragments/help :: help('Rated power', ${help.RATED_LINE})}"></button></span>
+                    </div>
+                    <div class="chart" id="powerChart" style="height: 190px" role="img" aria-label="Power output: actual against expected"></div>
+                </div>
+                <div class="chart-row">
+                    <div class="chart-row-head">
+                        <h3>Wind and rotor speed</h3>
+                        <span class="legend-item"><span class="legend-line" style="color: var(--series-left)"></span>Wind speed, m/s (left)</span>
+                        <span class="legend-item"><span class="legend-line" style="color: var(--series-right)"></span>Rotor speed, RPM (right)</span>
+                    </div>
+                    <div class="chart" id="windChart" style="height: 170px" role="img" aria-label="Wind speed and rotor speed"></div>
+                </div>
+                <div class="chart-row">
+                    <div class="chart-row-head">
+                        <h3>Gearbox temperature and blade pitch</h3>
+                        <span class="legend-item"><span class="legend-line" style="color: var(--series-left)"></span>Gearbox, °C (left)</span>
+                        <span class="legend-item"><span class="legend-line" style="color: var(--series-right)"></span>Pitch, ° (right)</span>
+                        <span class="legend-item" id="maxLegend" hidden><span class="legend-line dotted" style="color: var(--muted)"></span>Maximum in the bucket
+                            <button th:replace="~{fragments/help :: help('Maximum in the bucket', ${help.BUCKET_MAXIMUM})}"></button></span>
+                        <span class="legend-item"><span class="legend-line dashed" style="color: var(--muted)"></span>Anomaly limit</span>
+                    </div>
+                    <div class="chart" id="tempChart" style="height: 240px" role="img" aria-label="Gearbox temperature and blade pitch, with anomaly limits"></div>
+                </div>
+                <div class="panel-footer">
+                    <span id="completenessLine"></span>
+                    <span class="zoom-hint">Drag the handles under the charts to zoom all three · drag a chart to pan · double-click to reset</span>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">
+                        Anomalies <span class="panel-note" th:text="${anomalyCount} + ' started in this range'">4 started in this range</span>
+                    </h2>
+                    <a class="panel-note" th:if="${anomalyCount > 0}" th:href="${anomaliesUrl}"
+                       th:text="${anomalyCount > #lists.size(anomalies)} ? 'Newest ' + ${#lists.size(anomalies)} + ' shown · see all ' + ${anomalyCount} : 'Open in the Anomalies page'">See all</a>
+                </div>
+                <div class="table-scroll" th:unless="${#lists.isEmpty(anomalies)}">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Severity <button th:replace="~{fragments/help :: help('Severity', ${help.SEVERITY})}"></button></th>
+                            <th>Type <button th:replace="~{fragments/help :: help('Anomaly types', ${help.anomalyTypes(fleetStatus.thresholds)})}"></button></th>
+                            <th>Started (UTC)</th>
+                            <th class="num">Duration <button th:replace="~{fragments/help :: help('Duration', ${help.ANOMALY_DURATION})}"></button></th>
+                            <th class="num">Peak <button th:replace="~{fragments/help :: help('Peak', ${help.ANOMALY_PEAK})}"></button></th>
+                            <th>Description</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <th:block th:each="a : ${anomalies}">
+                            <tr th:replace="~{anomaly-rows :: row(${a}, false)}"></tr>
+                        </th:block>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty" th:if="${#lists.isEmpty(anomalies)}">No anomalies detected for this turbine in this range.</div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Readings <span class="panel-note">raw 5-minute readings, newest first</span></h2>
+                    <a class="btn btn-control btn-sm" th:href="${exportUrl}">Export CSV</a>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table readings-table">
+                        <thead>
+                        <tr>
+                            <th>Measured (UTC)</th><th>Received (UTC)</th>
+                            <th class="num">Delay <button th:replace="~{fragments/help :: help('Delay', ${help.DELAY})}"></button></th>
+                            <th class="num">Power kW</th>
+                            <th class="num">Expected kW <button th:replace="~{fragments/help :: help('Expected power', ${help.EXPECTED_POWER})}"></button></th>
+                            <th class="num">Wind m/s</th>
+                            <th class="num">Rotor RPM <button th:replace="~{fragments/help :: help('Rotor speed', ${help.ROTOR_SPEED})}"></button></th>
+                            <th class="num">Pitch ° <button th:replace="~{fragments/help :: help('Blade pitch', ${help.bladePitch(fleetStatus.thresholds)})}"></button></th>
+                            <th class="num">Gearbox °C <button th:replace="~{fragments/help :: help('Gearbox temperature', ${help.gearboxTemperature(fleetStatus.thresholds)})}"></button></th>
+                            <th>Flags <button th:replace="~{fragments/help :: help('Flags', ${help.FLAGS})}"></button></th>
+                        </tr>
+                        </thead>
+                        <!-- turbine.js appends older pages here and must build the same rows; it takes
+                             the gap rows' help text from data-help-gap instead of repeating it. -->
+                        <tbody id="readingRows" th:data-cursor="${readingsCursor}" th:data-help-gap="${help.NO_READING}"
+                               th:data-oldest="${readingCount > 0 ? readingRows[readingCount - 1].reading.ts : null}">
+                        <th:block th:each="row : ${readingRows}" th:with="r=${row.reading}">
+                            <tr class="row-gap" th:if="${row.missingAbove > 0}">
+                                <td class="mono" th:text="${@fmt.dateTime(row.newestMissingTs)}">2026-12-06 20:05</td>
+                                <td class="num" th:each="i : ${#numbers.sequence(1, 8)}">–</td>
+                                <td>
+                                    <span th:text="${row.missingAbove == 1} ? 'No reading received' : 'No reading received · ' + ${row.missingAbove} + ' in a row'">No reading received</span>
+                                    <button th:replace="~{fragments/help :: help('No reading received', ${help.NO_READING})}"></button>
+                                </td>
+                            </tr>
+                            <tr th:classappend="${#lists.isEmpty(row.anomalyLabels()) ? '' : 'row-anomaly'}">
+                                <td class="mono" th:text="${@fmt.dateTime(r.ts)}">2026-12-06 20:25</td>
+                                <td class="mono" th:text="${@fmt.dateTime(r.receivedAt)}">2026-12-06 20:27</td>
+                                <td class="num" th:classappend="${r.late} ? 'late'"
+                                    th:text="${r.delayMinutes == null ? '–' : r.delayMinutes + ' min'}">2 min</td>
+                                <td class="num" th:text="${@fmt.number(r.powerKw, 1)}">2,402.1</td>
+                                <td class="num" th:text="${@fmt.number(r.expectedPowerKw, 1)}">2,390.0</td>
+                                <td class="num" th:text="${@fmt.number(r.windMs, 1)}">8.9</td>
+                                <td class="num" th:text="${@fmt.number(r.rotorRpm, 1)}">13.6</td>
+                                <td class="num" th:text="${@fmt.number(r.pitchDeg, 1)}">3.1</td>
+                                <td class="num" th:text="${@fmt.number(r.gearboxTempC, 1)}">82.4</td>
+                                <td>
+                                    <span class="flag flag-anomaly" th:each="label : ${row.anomalyLabels()}" th:text="${label}">Gearbox overheat</span>
+                                    <span class="flag flag-late" th:if="${r.late}">Late</span>
+                                </td>
+                            </tr>
+                        </th:block>
+                        <tr th:if="${readingCount == 0}">
+                            <td colspan="10" class="empty">No readings were received from this turbine in this range.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="panel-footer" th:if="${readingCount > 0}">
+                    <span>Showing the newest <span class="mono" id="readingCount" th:text="${readingCount}">50</span> readings in the range</span>
+                    <span id="readingsMessage" class="load-message" role="status"></span>
+                    <button type="button" class="btn btn-control btn-sm load-more" id="loadOlder"
+                            th:if="${readingsCursor != null}">Load older</button>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/fleet-tree.js}"></script>
+<script th:src="@{/js/turbine.js}"></script>
+</body>
+</html>

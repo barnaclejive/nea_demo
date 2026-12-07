@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  The strip of summary figures. "stats" is a List<com.neademo.web.shell.Stat> built in the
+  controller: label, value, unit (optional), note (optional; usually the change against
+  the previous period), help (optional; the explanation behind an "i" marker next to the
+  label). It holds any number of figures and wraps on narrow screens.
+  Usage: <section th:replace="~{fragments/statstrip :: statstrip(${stats})}"></section>
+-->
+<section th:fragment="statstrip(stats)" class="statstrip" aria-label="Summary">
+    <div class="stat" th:each="s : ${stats}">
+        <div class="stat-label">
+            <span th:text="${s.label}">Capacity factor</span>
+            <button th:replace="~{fragments/help :: help(${s.label}, ${s.help})}"></button>
+        </div>
+        <div class="stat-value">
+            <span th:text="${s.value}">67.1</span>
+            <span class="stat-unit" th:if="${s.unit != null}" th:text="${s.unit}">%</span>
+        </div>
+        <div class="stat-note" th:if="${s.note != null}" th:text="${s.note}">+2.0 pts vs previous 24h</div>
+    </div>
+</section>
+
+</body>
+</html>

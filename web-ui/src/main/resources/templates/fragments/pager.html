@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Paging controls for the foot of a table panel. The page builds the two links, so it works
+  for offset paging (page=2) and cursor paging (cursor=...) alike.
+    label:   what is shown, e.g. '1–50 of 235' or '50 rows' (may be null)
+    prevUrl: link to the previous page, or null to disable the button
+    nextUrl: link to the next page, or null to disable the button
+  Usage: <nav th:replace="~{fragments/pager :: pager(${pageLabel}, ${prevUrl}, ${nextUrl})}"></nav>
+-->
+<nav th:fragment="pager(label, prevUrl, nextUrl)" class="pager" aria-label="Table pages">
+    <span class="mono pager-label" th:if="${label != null}" th:text="${label}">1–50 of 235</span>
+    <a class="btn btn-control btn-sm" th:if="${prevUrl != null}" th:href="${prevUrl}">Previous</a>
+    <button class="btn btn-control btn-sm" th:if="${prevUrl == null}" type="button" disabled>Previous</button>
+    <a class="btn btn-control btn-sm" th:if="${nextUrl != null}" th:href="${nextUrl}">Next</a>
+    <button class="btn btn-control btn-sm" th:if="${nextUrl == null}" type="button" disabled>Next</button>
+</nav>
+
+</body>
+</html>

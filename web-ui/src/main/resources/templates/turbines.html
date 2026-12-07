@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Turbines')}"/>
+    <link rel="stylesheet" th:href="@{/css/turbine.css}">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="shell-container shell-main">
+    <h1 class="page-title">Turbines</h1>
+    <form th:replace="~{fragments/filterbar :: filterbar(~{})}"></form>
+
+    <div class="explorer">
+        <aside th:replace="~{fragments/fleettree :: tree(${tree}, null, null)}"></aside>
+
+        <div class="explorer-main">
+            <section class="panel turbine-placeholder">
+                <h2>Select a turbine</h2>
+                <p>Open a farm in the fleet tree and choose a turbine to see its power, wind, rotor,
+                   blade pitch and gearbox temperature over the selected time range, with its anomalies
+                   and raw readings.</p>
+                <p class="text-muted-2">You can also type a turbine or farm name in the filter box, for example
+                   <span class="mono">TURB014</span>.</p>
+            </section>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/fleet-tree.js}"></script>
+</body>
+</html>

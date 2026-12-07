@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Used by ShellPagesTest only: a summary strip with one explained figure and one plain one. -->
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Stats')}"/>
+</head>
+<body>
+<main class="shell-container shell-main">
+    <section th:replace="~{fragments/statstrip :: statstrip(${stats})}"></section>
+</main>
+</body>
+</html>

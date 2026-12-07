@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Farm comparison. Rendered by FarmsController; farms.js sorts the table when a heading is clicked. -->
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Farms')}"/>
+    <link rel="stylesheet" th:href="@{/css/fleet.css}">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="shell-container shell-main" th:with="q=${'?' + timeRange.query()}">
+    <h1 class="page-title">Farms</h1>
+
+    <form th:replace="~{fragments/filterbar :: filterbar(~{})}"></form>
+
+    <section class="panel" th:if="${loadFailed}">
+        <div class="empty">
+            <span th:replace="~{fragments/status :: mark('CRITICAL')}"></span>
+            Farm data could not be loaded from the API. Nothing is lost;
+            <a th:href="@{/farms} + ${q}">try again</a> in a moment, or see <a th:href="@{/status} + ${q}">system status</a>.
+        </div>
+    </section>
+
+    <section class="panel" th:unless="${loadFailed}">
+        <div class="panel-header">
+            <h2 class="panel-title">Farm comparison</h2>
+            <span class="panel-note">
+                Figures are for the selected range; status and reporting describe the latest data ·
+                click a heading to sort
+            </span>
+        </div>
+        <div class="table-scroll">
+            <!-- data-sort on a heading makes the column sortable; cells give the raw value in data-value.
+                 The help markers explain a column; farms.js does not sort when one of them is clicked. -->
+            <table class="data-table sortable" id="farmsTable">
+                <thead>
+                <tr>
+                    <th data-sort="number">Status <button th:replace="~{fragments/help :: help('Status', ${help.STATUS})}"></button></th>
+                    <th data-sort="text" aria-sort="ascending">Farm</th>
+                    <th class="num" data-sort="number">Reporting <button th:replace="~{fragments/help :: help('Reporting', ${help.REPORTING})}"></button></th>
+                    <th class="num" data-sort="number">Rated MW <button th:replace="~{fragments/help :: help('Rated MW', ${help.RATED_POWER})}"></button></th>
+                    <th class="num" data-sort="number">Energy MWh</th>
+                    <th class="num" data-sort="number">Capacity factor <button th:replace="~{fragments/help :: help('Capacity factor', ${help.CAPACITY_FACTOR})}"></button></th>
+                    <th class="num" data-sort="number"><span th:text="${timeRange.comparisonLabel()}">vs previous 24h</span>
+                        <button th:replace="~{fragments/help :: help('Change in capacity factor', ${help.CAPACITY_FACTOR_CHANGE})}"></button></th>
+                    <th class="num" data-sort="number">Completeness <button th:replace="~{fragments/help :: help('Completeness', ${help.COMPLETENESS})}"></button></th>
+                    <th class="num" data-sort="number">Late <button th:replace="~{fragments/help :: help('Late readings', ${help.LATE_SHARE})}"></button></th>
+                    <th class="num" data-sort="number">Avg wind m/s</th>
+                    <th class="num" data-sort="number">Anomalies <button th:replace="~{fragments/help :: help('Anomalies', ${help.ANOMALIES_IN_RANGE})}"></button></th>
+                    <th class="num" data-sort="number">Critical</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(farms)}">
+                    <td colspan="12" class="empty">No farms are loaded.</td>
+                </tr>
+                <tr th:each="f : ${farms}" th:with="p=${f.current},
+                        change=${f.current.capacityFactor != null and f.previousCapacityFactor != null
+                                 ? f.current.capacityFactor - f.previousCapacityFactor : null}">
+                    <td th:data-value="${f.status == 'CRITICAL' ? 2 : (f.status == 'WARNING' ? 1 : 0)}">
+                        <span th:replace="~{fragments/status :: status(${f.status})}"></span>
+                    </td>
+                    <td th:data-value="${f.name}">
+                        <a th:href="@{/farms/{code}(code=${f.code})} + ${q}" th:text="${f.name}">Prairie Ridge</a>
+                        <span class="mono text-muted-2 ms-1" th:text="${f.code}">FARM01</span>
+                    </td>
+                    <td class="num" th:data-value="${f.turbineCount == 0 ? '' : f.reportingTurbines * 1.0 / f.turbineCount}">
+                        <span th:if="${f.notReportingTurbines > 0}">
+                            <span th:replace="~{fragments/status :: mark('WARNING')}"></span>
+                        </span>
+                        <span th:text="${f.reportingTurbines} + ' / ' + ${f.turbineCount}">36 / 36</span>
+                    </td>
+                    <td class="num" th:data-value="${f.ratedPowerKw}"
+                        th:text="${f.ratedPowerKw == null} ? '–' : ${@fmt.number(f.ratedPowerKw / 1000, 1)}">126.0</td>
+                    <td class="num" th:data-value="${p.energyMwh}" th:text="${@fmt.number(p.energyMwh, 0)}">2,539</td>
+                    <td class="num" th:data-value="${p.capacityFactor}">
+                        <span class="cf-bar" th:if="${p.capacityFactor != null}" aria-hidden="true"><span
+                                th:style="'width: ' + ${p.capacityFactor * 100} + '%'"></span></span>
+                        <span class="cf-value" th:text="${p.capacityFactor == null} ? '–' : ${@fmt.percent(p.capacityFactor, 1)} + '%'">84.1%</span>
+                    </td>
+                    <td class="num" th:data-value="${change}"
+                        th:text="${@fmt.changePoints(p.capacityFactor, f.previousCapacityFactor)} ?: '–'">+2.0 pts</td>
+                    <td class="num" th:data-value="${p.completeness}"
+                        th:text="${p.completeness == null} ? '–' : ${@fmt.percent(p.completeness, 1)} + '%'">97.4%</td>
+                    <td class="num" th:data-value="${p.lateShare}"
+                        th:text="${p.lateShare == null} ? '–' : ${@fmt.percent(p.lateShare, 1)} + '%'">39.8%</td>
+                    <td class="num" th:data-value="${p.avgWindMs}" th:text="${@fmt.number(p.avgWindMs, 1)}">11.9</td>
+                    <td class="num" th:data-value="${p.anomalyCount}">
+                        <a th:href="@{/anomalies} + ${q} + '&amp;farm=' + ${f.code}" th:text="${@fmt.number(p.anomalyCount, 0)}">28</a>
+                    </td>
+                    <td class="num" th:data-value="${p.criticalCount}" th:text="${@fmt.number(p.criticalCount, 0)}">20</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/farms.js}"></script>
+</body>
+</html>

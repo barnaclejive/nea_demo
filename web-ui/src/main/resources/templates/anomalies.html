@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Anomalies')}"/>
+    <link rel="stylesheet" th:href="@{/css/anomalies.css}">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="shell-container shell-main">
+    <h1 class="page-title">Anomalies</h1>
+
+    <form th:replace="~{fragments/filterbar :: filterbar(~{::#pageFilters})}">
+        <th:block id="pageFilters">
+            <select th:replace="~{fragments/filterbar :: farmselect(${farms}, ${chosen.farm})}"></select>
+            <select name="type" class="form-select filter-select" aria-label="Anomaly type" data-autosubmit>
+                <option value="">Type: Any</option>
+                <option th:each="t : ${types}" th:value="${t.name()}" th:selected="${t.name() == chosen.type}"
+                        th:text="${t.label()}">Gearbox overheat</option>
+            </select>
+            <select name="severity" class="form-select filter-select" aria-label="Severity" data-autosubmit>
+                <option value="">Severity: Any</option>
+                <option value="CRITICAL" th:selected="${chosen.severity == 'CRITICAL'}">Critical</option>
+                <option value="WARNING" th:selected="${chosen.severity == 'WARNING'}">Warning</option>
+            </select>
+            <!-- A turbine filter usually arrives in a link from another page; it can also be typed. -->
+            <input type="search" name="turbine" class="form-control turbine-filter mono" aria-label="Turbine code"
+                   placeholder="Turbine: any" maxlength="20" th:value="${chosen.turbine}" data-autosubmit>
+        </th:block>
+    </form>
+
+    <section class="panel message-panel" th:if="${problem != null}">
+        <h2 class="panel-title">
+            <span th:replace="~{fragments/status :: mark('CRITICAL')}"></span> Anomalies cannot be shown
+        </h2>
+        <p th:text="${problem}">The API is unavailable.</p>
+        <a th:href="@{/anomalies} + '?' + ${timeRange.query()}">Clear the filters</a>
+    </section>
+
+    <th:block th:if="${problem == null}">
+        <section th:replace="~{fragments/statstrip :: statstrip(${stats})}"></section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Events <span class="panel-note">started in the range, newest first</span></h2>
+                <div class="panel-note header-actions">
+                    <span th:if="${chosen.type != null or chosen.severity != null}">
+                        The figures above count every type and severity
+                    </span>
+                    <a class="btn btn-control btn-sm" th:href="${exportUrl}">Export CSV</a>
+                </div>
+            </div>
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Severity <button th:replace="~{fragments/help :: help('Severity', ${help.SEVERITY})}"></button></th>
+                        <th>Type <button th:replace="~{fragments/help :: help('Anomaly types', ${help.anomalyTypes(fleetStatus.thresholds)})}"></button></th>
+                        <th>Turbine</th><th>Farm</th><th>Started (UTC)</th>
+                        <th class="num">Duration <button th:replace="~{fragments/help :: help('Duration', ${help.ANOMALY_DURATION})}"></button></th>
+                        <th class="num">Peak <button th:replace="~{fragments/help :: help('Peak', ${help.ANOMALY_PEAK})}"></button></th>
+                        <th>Description</th>
+                    </tr>
+                    </thead>
+                    <tbody id="anomalyRows">
+                    <th:block th:each="a : ${items}">
+                        <tr th:replace="~{anomaly-rows :: row(${a}, true)}"></tr>
+                    </th:block>
+                    <tr th:if="${#lists.isEmpty(items)}">
+                        <td colspan="8" class="empty">No anomalies match in this range.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="panel-footer" th:unless="${#lists.isEmpty(items)}">
+                <span>
+                    Showing <span class="mono" id="shownCount" th:text="${#lists.size(items)}">50</span>
+                    <th:block th:if="${matching != null and firstPageUrl == null}">
+                        of <span class="mono" th:text="${@fmt.number(matching, 0)}">227</span>
+                    </th:block>
+                    <th:block th:if="${firstPageUrl != null}">
+                        older events · <a th:href="${firstPageUrl}">back to the newest</a>
+                    </th:block>
+                </span>
+                <span id="loadMessage" class="load-message" role="status"></span>
+                <!-- A real link, so paging works without JavaScript; anomalies.js appends the rows instead. -->
+                <a class="btn btn-control btn-sm load-more" id="loadMore" th:if="${nextUrl != null}"
+                   th:href="${nextUrl}" th:data-cursor="${nextCursor}" th:data-farm="${chosen.farm}"
+                   th:data-turbine="${chosen.turbine}" th:data-type="${chosen.type}"
+                   th:data-severity="${chosen.severity}">Load more</a>
+            </div>
+        </section>
+    </th:block>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/anomalies.js}"></script>
+</body>
+</html>

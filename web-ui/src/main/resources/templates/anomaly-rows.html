@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<table>
+
+<!--
+  One row of an anomalies table, shared by the Anomalies page and the turbine page.
+  anomalies.js builds the same row for "Load more"; keep the two in step.
+    a:           an com.neademo.web.anomaly.Anomaly
+    withTurbine: true to include the Turbine and Farm columns
+  Usage: <th:block th:each="a : ${items}"><tr th:replace="~{anomaly-rows :: row(${a}, true)}"></tr></th:block>
+-->
+<tr th:fragment="row(a, withTurbine)">
+    <td><span th:replace="~{fragments/status :: severity(${a.severity})}"></span></td>
+    <td th:text="${a.typeLabel()}">Gearbox overheat</td>
+    <td th:if="${withTurbine}">
+        <a class="mono" th:href="@{/turbines/{code}(code=${a.turbineCode})} + '?' + ${timeRange.query()}"
+           th:text="${a.turbineCode}">TURB014</a>
+    </td>
+    <td th:if="${withTurbine}">
+        <a th:href="@{/farms/{code}(code=${a.farmCode})} + '?' + ${timeRange.query()}" th:text="${a.farmName}">Farm</a>
+    </td>
+    <td class="mono" th:text="${@fmt.dateTime(a.startedAt)}">2026-12-06 20:15</td>
+    <td class="num" th:text="${a.durationMinutes == null ? '–' : a.durationMinutes + ' min'}">15 min</td>
+    <td class="num" th:text="${@fmt.number(a.peakValue, 1)} + ${a.peakUnitSuffix()}">126.5 °C</td>
+    <td th:text="${a.description}">Gearbox at 126.5 °C (limit 105 °C)</td>
+</tr>
+
+</table>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Status and severity. Each level has its own SHAPE and a TEXT label as well as a color,
+  so nothing depends on color alone: OK = circle, WARNING = triangle, CRITICAL = square.
+  "level" is the API's value: 'OK', 'WARNING' or 'CRITICAL' (anything else shows as unknown).
+  app.js has the same three as App.statusHtml / App.severityHtml / App.markHtml for rows built in JavaScript.
+-->
+
+<!-- Shape only, for where a label follows anyway. Usage: <span th:replace="~{fragments/status :: mark(${farm.status})}"></span> -->
+<svg th:fragment="mark(level)" class="status-mark" th:classappend="'status-' + ${#strings.toLowerCase(level ?: 'unknown')}"
+     width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" th:switch="${level}">
+    <circle th:case="'OK'" cx="5" cy="5" r="4.5"/>
+    <path th:case="'WARNING'" d="M5 0.5 10 9.5H0z"/>
+    <rect th:case="'CRITICAL'" x="0.5" y="0.5" width="9" height="9" rx="1"/>
+    <circle th:case="*" cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+</svg>
+
+<!-- Shape and label, for a farm's or turbine's status. Usage: <span th:replace="~{fragments/status :: status(${turbine.status})}"></span> -->
+<span th:fragment="status(level)" class="status" th:classappend="'status-' + ${#strings.toLowerCase(level ?: 'unknown')}">
+    <svg th:replace="~{fragments/status :: mark(${level})}"></svg>
+    <span th:text="${level == 'OK' ? 'OK' : (level == 'WARNING' ? 'Warning' : (level == 'CRITICAL' ? 'Critical' : 'Unknown'))}">OK</span>
+</span>
+
+<!-- Filled badge, for an anomaly's severity. Usage: <span th:replace="~{fragments/status :: severity(${anomaly.severity})}"></span> -->
+<span th:fragment="severity(level)" class="severity" th:classappend="'severity-' + ${#strings.toLowerCase(level ?: 'unknown')}">
+    <svg th:replace="~{fragments/status :: mark(${level})}"></svg>
+    <span th:text="${level == 'OK' ? 'OK' : (level == 'WARNING' ? 'Warning' : (level == 'CRITICAL' ? 'Critical' : 'Unknown'))}">Critical</span>
+</span>
+
+</body>
+</html>

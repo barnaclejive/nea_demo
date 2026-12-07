@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  A titled panel holding one chart. The page's JavaScript draws into the div by its id:
+  App.chart('outputChart', {...}).
+    title:   the panel heading
+    chartId: the id given to the chart div
+    height:  chart height in pixels
+    legend:  markup shown at the right of the heading (a legend or a note), or ~{} for none
+    helpText: the explanation behind an "i" marker next to the title (a HelpText), or null for none
+  Usage:
+      <section th:replace="~{fragments/chartpanel :: chartpanel('Fleet output', 'outputChart', 260, ~{::#outputLegend}, ${help.OUTPUT_TREND})}">
+          <span id="outputLegend">
+              <span class="legend-item"><span class="legend-line"></span>Actual</span>
+              <span class="legend-item"><span class="legend-line dashed" style="color: #55606e"></span>Expected</span>
+          </span>
+      </section>
+-->
+<section th:fragment="chartpanel(title, chartId, height, legend, helpText)" class="panel">
+    <div class="panel-header">
+        <h2 class="panel-title">
+            <span th:text="${title}">Chart title</span>
+            <button th:replace="~{fragments/help :: help(${title}, ${helpText})}"></button>
+        </h2>
+        <div class="panel-note"><th:block th:replace="${legend}"/></div>
+    </div>
+    <div class="chart" th:id="${chartId}" th:style="'height: ' + ${height} + 'px'" role="img" th:aria-label="${title}"></div>
+</section>
+
+</body>
+</html>
